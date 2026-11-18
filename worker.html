@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Worker - Clean Calicut</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="index.html" class="logo"
+        ><span class="logo-icon">♻</span> CLEAN CALICUT</a
+      >
+      <nav class="menu">
+        <a href="index.html">Home</a>
+        <a href="admin.html">Admin</a>
+        <a href="worker.html" class="active">Worker page</a>
+      </nav>
+      <a href="request.html" class="header-btn">Book now</a>
+    </header>
+
+    <main class="page">
+      <p class="eyebrow">WORKER</p>
+      <h1 class="page-title">My Pickups</h1>
+
+      <!-- LOGIN BOX -->
+      <div id="loginBox">
+        <form id="loginForm" class="form-card">
+          <label
+            >Your name
+            <select id="workerSelect" required>
+              <option value="">-- choose your name --</option>
+            </select>
+          </label>
+          <label
+            >Your phone number
+            <input
+              type="tel"
+              id="workerPhone"
+              placeholder="The number the admin saved for you"
+              required
+            />
+          </label>
+          <button type="submit">Show my pickups</button>
+        </form>
+        <div id="noWorkers" class="card-box empty" hidden>
+          No workers have been added yet. Ask the admin.
+        </div>
+      </div>
+
+      <!-- JOBS BOX -->
+      <div id="jobsBox" hidden>
+        <h2 id="hello" class="section-title"></h2>
+        <p id="summary" class="summary"></p>
+        <div id="jobs"></div>
+        <button class="btn-danger" onclick="location.reload()">
+          Switch worker
+        </button>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+    </footer>
+
+    <script src="common.js"></script>
+    <script src="worker.js"></script>
+  </body>
+</html>

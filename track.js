@@ -36,6 +36,11 @@ trackForm.addEventListener("submit", function (event) {
     progress += "</div>";
   }
 
+  // Show the worker's name if one is assigned
+  const worker = getWorkers().find(function (w) {
+    return w.id === booking.workerId;
+  });
+
   result.innerHTML = `
     <div class="card-box">
       <div class="card-top">
@@ -46,6 +51,7 @@ trackForm.addEventListener("submit", function (event) {
       <p><b>Service:</b> ${escapeHtml(booking.service)} (₹${booking.price})</p>
       <p><b>Date:</b> ${formatDate(booking.date)}, ${escapeHtml(booking.slot)}</p>
       <p><b>Address:</b> ${escapeHtml(booking.address)}, ${escapeHtml(booking.area)}</p>
+      ${worker ? "<p><b>Assigned worker:</b> " + escapeHtml(worker.name) + "</p>" : ""}
     </div>
   `;
 });

@@ -1,12 +1,22 @@
-// Get all bookings from the browser storage
+// ---------- Bookings ----------
 function getBookings() {
   return JSON.parse(localStorage.getItem("bookings")) || [];
 }
 
-// Save all bookings to the browser storage
 function saveBookings(list) {
   localStorage.setItem("bookings", JSON.stringify(list));
 }
+
+// ---------- Workers ----------
+function getWorkers() {
+  return JSON.parse(localStorage.getItem("workers")) || [];
+}
+
+function saveWorkers(list) {
+  localStorage.setItem("workers", JSON.stringify(list));
+}
+
+// ---------- Helpers ----------
 
 // Makes text safe to show on a page
 function escapeHtml(text) {
@@ -32,4 +42,9 @@ function todayString() {
 // A colored label for the status
 function statusBadge(status) {
   return `<span class="status status-${status}">${status}</span>`;
+}
+
+// A link that opens WhatsApp with a ready message
+function whatsappLink(number, message) {
+  return "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
 }

@@ -1,4 +1,5 @@
-const BUSINESS_NUMBER = "919876543210"; // your WhatsApp number: 91 + 10 digits
+// Your WhatsApp number: 91 + 10 digits (no + or spaces)
+const BUSINESS_NUMBER = "919876543210";
 
 // Price of each service
 const prices = {
@@ -46,6 +47,7 @@ form.addEventListener("submit", function (event) {
     date: dateBox.value,
     slot: document.getElementById("slot").value,
     notes: document.getElementById("notes").value.trim(),
+    workerId: "",
     status: "pending",
   };
 
@@ -58,32 +60,32 @@ form.addEventListener("submit", function (event) {
   form.hidden = true;
   document.getElementById("newId").textContent = booking.id;
 
-  // WhatsApp button (only if you added it earlier)
+  // WhatsApp button: sends the booking details to the business number
+  const text =
+    "Hello, I booked a pickup.\n" +
+    "Booking ID: " +
+    booking.id +
+    "\n" +
+    "Service: " +
+    booking.service +
+    "\n" +
+    "Name: " +
+    booking.name +
+    "\n" +
+    "Date: " +
+    formatDate(booking.date) +
+    ", " +
+    booking.slot +
+    "\n" +
+    "Address: " +
+    booking.address +
+    ", " +
+    booking.area;
+
   const waLink = document.getElementById("waLink");
-  if (waLink && typeof whatsappLink === "function") {
-    const text =
-      "Hello, I booked a pickup.\n" +
-      "Booking ID: " +
-      booking.id +
-      "\n" +
-      "Service: " +
-      booking.service +
-      "\n" +
-      "Name: " +
-      booking.name +
-      "\n" +
-      "Date: " +
-      formatDate(booking.date) +
-      ", " +
-      booking.slot +
-      "\n" +
-      "Address: " +
-      booking.address +
-      ", " +
-      booking.area;
+  if (waLink) {
     waLink.href = whatsappLink(BUSINESS_NUMBER, text);
   }
 
   document.getElementById("success").hidden = false;
 });
-ki;

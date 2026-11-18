@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Book a Pickup - Clean District</title>
+    <title>Book a Pickup - Clean Calicut</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
@@ -14,13 +14,13 @@
   <body>
     <header class="site-header">
       <a href="index.html" class="logo"
-        > <span class="logo-icon">♻</span> CLEAN CALICUT
-      
+        ><span class="logo-icon">♻</span> CLEAN CALICUT</a
+      >
       <nav class="menu">
         <a href="index.html">Home</a>
         <a href="request.html" class="active">Book pickup</a>
         <a href="track.html">Track</a>
-        <!-- <a href="bookings.html">My bookings</a> -->
+        <a href="bookings.html">My bookings</a>
         <a href="admin.html">Admin</a>
       </nav>
       <a href="request.html" class="header-btn">Book now</a>
@@ -112,18 +112,20 @@
         <p>Your booking ID is</p>
         <div class="booking-id" id="newId"></div>
         <p>
-          Save this ID. You will need it with your phone number to track your
-          pickup.
+          Save this ID. You need it with your phone number to track your pickup.
         </p>
         <div class="hero-buttons" style="justify-content: center">
-          <a href="track.html" class="btn-dark">Track my pickup</a>
+          <a id="waLink" class="btn-dark" target="_blank" href="#"
+            >Send details on WhatsApp</a
+          >
+          <a href="track.html" class="btn-light">Track my pickup</a>
           <a href="request.html" class="btn-light">Book another</a>
         </div>
       </div>
     </main>
 
     <footer class="site-footer">
-      <p>© 2026 Clean District Waste Pickup. All rights reserved.</p>
+      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
     </footer>
 
     <script src="common.js"></script>
