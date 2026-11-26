@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Dashboard - Clean Calicut</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
+
+    <main class="page wide">
+      <p class="eyebrow">USER DASHBOARD</p>
+      <h1 class="page-title" id="welcomeMsg">Welcome</h1>
+
+      <div class="stats">
+        <div class="stat"><span id="statTotal">0</span>Total Requests</div>
+        <div class="stat"><span id="statPending">0</span>Pending</div>
+        <div class="stat"><span id="statCompleted">0</span>Completed</div>
+        <div class="stat"><span id="statCancelled">0</span>Cancelled</div>
+      </div>
+
+      <h2 class="section-title">Profile Information</h2>
+      <div class="form-card">
+        <p><strong>Name:</strong> <span id="profileName"></span></p>
+        <p><strong>Email:</strong> <span id="profileEmail"></span></p>
+        <p><strong>Phone:</strong> <span id="profilePhone"></span></p>
+        <p><strong>Address:</strong> <span id="profileAddress"></span></p>
+        <p><strong>District:</strong> <span id="profileDistrict"></span></p>
+      </div>
+
+      <h2 class="section-title">Quick Actions</h2>
+      <div class="hero-buttons" style="margin-bottom: 24px;">
+        <a href="request.html" class="btn-dark">Submit New Pickup Request →</a>
+        <a href="bookings.html" class="btn-light">My Bookings</a>
+        <a href="track.html" class="btn-light">Track Pickup</a>
+        <a href="account.html" class="btn-light">Account / Profile</a>
+      </div>
+
+      <h2 class="section-title">Recent Pickup Requests</h2>
+      <div id="recentList"></div>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+    </footer>
+
+    <script src="common.js"></script>
+    <script type="module" src="api.js"></script>
+    <script type="module" src="user-dashboard.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
+  </body>
+</html>

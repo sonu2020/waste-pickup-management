@@ -1,0 +1,18 @@
+.worker-page {
+  padding: var(--space-6) var(--space-4);
+}
+
+.worker-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+}
+
+.worker-card p {
+  margin: var(--space-1) 0;
+}
+
+.jobs-box {
+  margin-top: var(--space-4);
+}

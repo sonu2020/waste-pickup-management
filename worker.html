@@ -12,17 +12,8 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header class="site-header">
-      <a href="index.html" class="logo"
-        ><span class="logo-icon">♻</span> CLEAN CALICUT</a
-      >
-      <nav class="menu">
-        <a href="index.html">Home</a>
-        <a href="admin.html">Admin</a>
-        <a href="worker.html" class="active">Worker page</a>
-      </nav>
-      <a href="request.html" class="header-btn">Book now</a>
-    </header>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
 
     <main class="page">
       <p class="eyebrow">WORKER</p>
@@ -69,6 +60,9 @@
     </footer>
 
     <script src="common.js"></script>
-    <script src="worker.js"></script>
+    <script type="module" src="api.js"></script>
+    <script type="module" src="worker.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
   </body>
 </html>

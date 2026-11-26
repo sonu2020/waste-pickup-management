@@ -1,0 +1,90 @@
+.verify-page {
+  padding: var(--space-6) var(--space-4);
+  min-height: calc(100vh - 200px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.verify-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-3xl);
+  padding: var(--space-8);
+  width: 100%;
+  max-width: 480px;
+  box-shadow: var(--shadow-lg);
+}
+
+.verify-card h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-3xl);
+  color: var(--color-primary);
+  text-align: center;
+}
+
+.verify-card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  text-align: center;
+}
+
+.verify-card .btn-dark {
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-base);
+  background: var(--color-primary-light);
+  color: var(--color-surface);
+  border: none;
+  margin-top: var(--space-2);
+}
+
+.verify-card .btn-dark:hover {
+  background: var(--color-primary-dark);
+}
+
+.auth-links {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-top: var(--space-4);
+}
+
+.auth-links a {
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-bold);
+}
+
+.auth-links a:hover {
+  text-decoration: underline;
+}
+
+.success-note {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-md);
+}
+
+.error-msg {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: var(--breakpoint-sm)) {
+  .verify-card {
+    padding: var(--space-5);
+    margin: 0 var(--space-3);
+  }
+}

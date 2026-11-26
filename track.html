@@ -12,19 +12,8 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header class="site-header">
-      <a href="index.html" class="logo"
-        ><span class="logo-icon">♻</span> CLEAN CALICUT</a
-      >
-      <nav class="menu">
-        <a href="index.html">Home</a>
-        <a href="request.html">Book pickup</a>
-        <a href="track.html" class="active">Track</a>
-        <a href="bookings.html">My bookings</a>
-        <a href="admin.html">Admin</a>
-      </nav>
-      <a href="request.html" class="header-btn">Book now</a>
-    </header>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
 
     <main class="page">
       <p class="eyebrow">TRACK</p>
@@ -62,6 +51,9 @@
     </footer>
 
     <script src="common.js"></script>
-    <script src="track.js"></script>
+    <script type="module" src="api.js"></script>
+    <script type="module" src="track.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
   </body>
 </html>

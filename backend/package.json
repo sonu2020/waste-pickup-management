@@ -1,6 +1,21 @@
 {
+  "name": "clean-calicut-backend",
+  "version": "1.0.0",
+  "description": "Backend for Clean Calicut waste pickup management",
+  "main": "server.js",
+  "type": "module",
   "scripts": {
-    "setup": "bun setup-email.js",
-    "test-email": "bun test-email.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "setup-email": "node setup-email.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^16.0.0",
+    "express": "^5.3.0",
+    "nodemailer": "^10.3.1"
   }
 }

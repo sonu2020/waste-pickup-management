@@ -1,41 +1,125 @@
+// admin.js — Admin dashboard for Clean Calicut
+// Loads real data from the SQLite backend API.
+import { api, session } from "./api.js";
+
+const escapeHtml = window.escapeHtml;
+const formatDate = window.formatDate;
+const statusBadge = window.statusBadge;
+const whatsappLink = window.whatsappLink;
+
 const list = document.getElementById("list");
 const filter = document.getElementById("filter");
+const searchInput = document.getElementById("searchInput");
 const workerForm = document.getElementById("workerForm");
 const workerList = document.getElementById("workerList");
+const userList = document.getElementById("userList");
 
-// Fill the 4 number boxes at the top
-function showStats(all) {
+let allBookings = [];
+let allCollectors = [];
+let allUsers = [];
+
+// ---------- Init ----------
+async function init() {
+  // Protect page: must be logged in and be admin
+  if (!session.isLoggedIn()) {
+    window.location.href = "signin.html?next=admin.html";
+    return;
+  }
+  const user = session.getUser();
+  if (!user || user.role !== "admin") {
+    alert("Access denied. Admin privileges required.");
+    window.location.href = "index.html";
+    return;
+  }
+  await loadData();
+  showStats();
+  showUsers();
+  showWorkers();
+  showBookings();
+}
+
+// ---------- Data loading ----------
+async function loadData() {
+  try {
+    allBookings = await api.listPickups();
+  } catch (e) {
+    console.error("Failed to load bookings:", e.message);
+    allBookings = [];
+  }
+  try {
+    allCollectors = await api.listCollectors();
+  } catch (e) {
+    console.error("Failed to load collectors:", e.message);
+    allCollectors = [];
+  }
+  try {
+    allUsers = await api.listUsers();
+  } catch (e) {
+    console.error("Failed to load users:", e.message);
+    allUsers = [];
+  }
+}
+
+// ---------- Stats ----------
+function showStats() {
   function count(status) {
-    return all.filter(function (b) {
+    return allBookings.filter(function (b) {
       return b.status === status;
     }).length;
   }
-  document.getElementById("statTotal").textContent = all.length;
-  document.getElementById("statPending").textContent = count("pending");
-  document.getElementById("statScheduled").textContent = count("scheduled");
-  document.getElementById("statCollected").textContent = count("collected");
+  const elTotal = document.getElementById("statTotal");
+  const elPending = document.getElementById("statPending");
+  const elApproved = document.getElementById("statApproved");
+  const elCompleted = document.getElementById("statCompleted");
+  const elCancelled = document.getElementById("statCancelled");
+  if (elTotal) elTotal.textContent = allBookings.length;
+  if (elPending) elPending.textContent = count("pending");
+  if (elApproved) elApproved.textContent = count("approved") + count("scheduled");
+  if (elCompleted) elCompleted.textContent = count("collected") + count("completed");
+  if (elCancelled) elCancelled.textContent = count("cancelled") + count("rejected");
 }
 
-/* ---------------- WORKERS ---------------- */
+// ---------- Users ----------
+function showUsers() {
+  if (!userList) return;
+  if (allUsers.length === 0) {
+    userList.innerHTML = "<div class='card-box empty'>No registered users yet.</div>";
+    return;
+  }
 
-function showWorkers() {
-  const workers = getWorkers();
-  const bookings = getBookings();
+  let html = "<div class='card-box'><table style='width:100%;border-collapse:collapse;'>";
+  html += "<tr style='border-bottom:2px solid #e5eadf;'><th style='text-align:left;padding:8px;'>ID</th><th style='text-align:left;padding:8px;'>Name</th><th style='text-align:left;padding:8px;'>Email</th><th style='text-align:left;padding:8px;'>Role</th><th style='text-align:left;padding:8px;'>Status</th><th style='text-align:left;padding:8px;'>Created</th></tr>";
+  allUsers.forEach(function (u) {
+    html += "<tr style='border-bottom:1px solid #f0f4ec;'>";
+    html += "<td style='padding:8px;'>" + escapeHtml(String(u.id)) + "</td>";
+    html += "<td style='padding:8px;'>" + escapeHtml(u.name || "") + "</td>";
+    html += "<td style='padding:8px;'>" + escapeHtml(u.email || "") + "</td>";
+    html += "<td style='padding:8px;'>" + escapeHtml(u.role || "user") + "</td>";
+    html += "<td style='padding:8px;'>" + (u.is_active ? "Active" : "Inactive") + "</td>";
+    html += "<td style='padding:8px;'>" + escapeHtml(u.created_at || "") + "</td>";
+    html += "</tr>";
+  });
+  html += "</table></div>";
+  userList.innerHTML = html;
+}
 
-  if (workers.length === 0) {
+// ---------- Workers / Collectors ----------
+async function showWorkers() {
+  if (!workerList) return;
+  if (allCollectors.length === 0) {
     workerList.innerHTML =
-      "<div class='card-box empty'>No workers yet. Add your first worker above.</div>";
+      "<div class='card-box empty'>No collectors yet. Add your first collector below.</div>";
     return;
   }
 
   workerList.innerHTML = "";
-  workers.forEach(function (w) {
-    // How many open pickups this worker has
-    const open = bookings.filter(function (b) {
+  allCollectors.forEach(function (w) {
+    const open = allBookings.filter(function (b) {
       return (
-        b.workerId === w.id &&
+        b.assigned_collector_id === w.id &&
         b.status !== "collected" &&
-        b.status !== "cancelled"
+        b.status !== "cancelled" &&
+        b.status !== "completed"
       );
     }).length;
 
@@ -46,78 +130,92 @@ function showWorkers() {
         <b>${escapeHtml(w.name)}</b>
         <span class="status status-scheduled">${open} open</span>
       </div>
-      <p>${escapeHtml(w.phone)}${w.area ? " · " + escapeHtml(w.area) : ""}</p>
+      <p>${escapeHtml(w.phone || "")}${w.district ? " · " + escapeHtml(w.district) : ""}</p>
       <div class="card-actions">
-        <button class="btn-danger" onclick="deleteWorker('${w.id}')">Remove worker</button>
+        <button class="btn-danger" data-id="${w.id}">Remove collector</button>
       </div>
     `;
     workerList.appendChild(card);
   });
+
+  workerList.querySelectorAll("button[data-id]").forEach(function (button) {
+    button.addEventListener("click", async function () {
+      const id = button.dataset.id;
+      if (!confirm("Remove this collector? Their pickups will become unassigned.")) return;
+      try {
+        const bookings = await api.listPickups();
+        for (const b of bookings) {
+          if (b.assigned_collector_id === id) {
+            await api.updatePickupRequest(b.id, { assigned_collector_id: "", status: "pending" });
+          }
+        }
+        await loadData();
+        showWorkers();
+        showBookings();
+      } catch (error) {
+        alert("Could not remove collector.");
+      }
+    });
+  });
 }
 
-workerForm.addEventListener("submit", function (event) {
-  event.preventDefault();
-
-  const workers = getWorkers();
-  workers.push({
-    id: "W" + Date.now().toString().slice(-6),
-    name: document.getElementById("workerName").value.trim(),
-    phone: document.getElementById("workerPhone").value.trim(),
-    area: document.getElementById("workerArea").value.trim(),
-  });
-  saveWorkers(workers);
-
-  workerForm.reset();
-  showWorkers();
-  showBookings();
-});
-
-function deleteWorker(id) {
-  if (!confirm("Remove this worker? Their pickups will become unassigned."))
-    return;
-
-  // Take the worker's pickups back
-  const bookings = getBookings();
-  bookings.forEach(function (b) {
-    if (b.workerId === id) {
-      b.workerId = "";
-      if (b.status === "scheduled") b.status = "pending";
+if (workerForm) {
+  workerForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const name = document.getElementById("workerName").value.trim();
+    const phone = document.getElementById("workerPhone").value.trim();
+    const area = document.getElementById("workerArea").value.trim();
+    if (!name || !phone) return;
+    try {
+      await api.createCollector({
+        name: name,
+        email: "",
+        phone: phone,
+        vehicle_number: "",
+        district: area || "",
+        availability: "available",
+        is_active: true,
+      });
+      workerForm.reset();
+      await loadData();
+      showWorkers();
+      showBookings();
+    } catch (error) {
+      alert("Failed to create collector.");
     }
   });
-  saveBookings(bookings);
-
-  // Remove the worker
-  const workers = getWorkers().filter(function (w) {
-    return w.id !== id;
-  });
-  saveWorkers(workers);
-
-  showWorkers();
-  showBookings();
 }
 
-/* ---------------- BOOKINGS ---------------- */
+// ---------- Bookings ----------
+function getFilteredBookings() {
+  let bookings = allBookings.slice().reverse();
+  const chosen = filter ? filter.value : "all";
+  const searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : "";
 
-function showBookings() {
-  const all = getBookings();
-  const workers = getWorkers();
-  showStats(all);
-
-  // newest first, then apply the filter
-  let bookings = all.slice().reverse();
-  const chosen = filter.value;
-
-  if (chosen === "unassigned") {
-    bookings = bookings.filter(function (b) {
-      return (
-        !b.workerId && (b.status === "pending" || b.status === "scheduled")
-      );
-    });
-  } else if (chosen !== "all") {
+  // Status filter
+  if (chosen !== "all") {
     bookings = bookings.filter(function (b) {
       return b.status === chosen;
     });
   }
+
+  // Search filter
+  if (searchTerm) {
+    bookings = bookings.filter(function (b) {
+      const name = (b.name || "").toLowerCase();
+      const email = (b.email || "").toLowerCase();
+      const id = (b.id || "").toLowerCase();
+      const location = (b.pickup_address || b.address || "").toLowerCase() + " " + (b.district || b.area || "").toLowerCase();
+      return name.includes(searchTerm) || email.includes(searchTerm) || id.includes(searchTerm) || location.includes(searchTerm);
+    });
+  }
+
+  return bookings;
+}
+
+async function showBookings() {
+  if (!list) return;
+  const bookings = getFilteredBookings();
 
   if (bookings.length === 0) {
     list.innerHTML = "<div class='card-box empty'>No bookings found.</div>";
@@ -126,34 +224,31 @@ function showBookings() {
 
   list.innerHTML = "";
   bookings.forEach(function (b) {
-    const worker = workers.find(function (w) {
-      return w.id === b.workerId;
+    const worker = allCollectors.find(function (w) {
+      return w.id === b.assigned_collector_id;
     });
 
-    // The dropdown to choose a worker
     let workerOptions = "<option value=''>-- not assigned --</option>";
-    workers.forEach(function (w) {
-      const selected = b.workerId === w.id ? "selected" : "";
-      workerOptions += `<option value="${w.id}" ${selected}>${escapeHtml(w.name)}${w.area ? " (" + escapeHtml(w.area) + ")" : ""}</option>`;
+    allCollectors.forEach(function (w) {
+      const selected = b.assigned_collector_id === w.id ? "selected" : "";
+      workerOptions += `<option value="${w.id}" ${selected}>${escapeHtml(w.name)}${w.district ? " (" + escapeHtml(w.district) + ")" : ""}</option>`;
     });
 
-    // WhatsApp to the customer
     const customerMessage =
       "Hello " +
-      b.name +
+      escapeHtml(b.name) +
       ", your " +
-      b.service +
+      escapeHtml(b.waste_type || b.service) +
       " pickup (ID " +
-      b.id +
+      escapeHtml(b.id) +
       ") is " +
       b.status +
       " for " +
-      formatDate(b.date) +
+      formatDate(b.pickup_date || b.date) +
       ", " +
-      b.slot +
+      escapeHtml(b.slot || "") +
       ". - Clean Calicut";
 
-    // WhatsApp to the worker (only if one is assigned)
     let workerButton = "";
     if (worker) {
       const jobMessage =
@@ -162,95 +257,115 @@ function showBookings() {
         b.id +
         "\n" +
         "Service: " +
-        b.service +
+        escapeHtml(b.waste_type || b.service) +
         "\n" +
         "Customer: " +
-        b.name +
+        escapeHtml(b.name) +
         " (" +
-        b.phone +
+        escapeHtml(b.phone) +
         ")\n" +
         "Address: " +
-        b.address +
+        escapeHtml(b.pickup_address || b.address) +
         ", " +
-        b.area +
+        escapeHtml(b.district || b.area) +
         "\n" +
         "Date: " +
-        formatDate(b.date) +
+        formatDate(b.pickup_date || b.date) +
         ", " +
-        b.slot;
-      workerButton = `<a class="btn-outline" target="_blank" href="${whatsappLink("91" + worker.phone, jobMessage)}">WhatsApp worker</a>`;
+        escapeHtml(b.slot || "");
+      workerButton = `<a class="btn-outline" target="_blank" href="${whatsappLink("91" + (worker.phone || ""), jobMessage)}">WhatsApp worker</a>`;
     }
 
     const card = document.createElement("div");
     card.className = "card-box";
     card.innerHTML = `
       <div class="card-top">
-        <b>${escapeHtml(b.id)} · ${escapeHtml(b.service)} (₹${b.price})</b>
+        <b>${escapeHtml(b.id)} · ${escapeHtml(b.waste_type || b.service)} (₹${b.price || 0})</b>
         ${statusBadge(b.status)}
       </div>
-      <p><b>${escapeHtml(b.name)}</b> · ${escapeHtml(b.phone)}</p>
-      <p>${escapeHtml(b.address)}, ${escapeHtml(b.area)}</p>
-      <p>${formatDate(b.date)}, ${escapeHtml(b.slot)}</p>
+      <p><b>${escapeHtml(b.name)}</b> · ${escapeHtml(b.phone)} · ${escapeHtml(b.email || "")}</p>
+      <p>${escapeHtml(b.pickup_address || b.address)}, ${escapeHtml(b.district || b.area)}</p>
+      <p>Pickup: ${formatDate(b.pickup_date || b.date)}, ${escapeHtml(b.slot || "")}</p>
+      <p>Created: ${escapeHtml(b.created_at || "")}</p>
       ${b.notes ? "<p><i>Note: " + escapeHtml(b.notes) + "</i></p>" : ""}
       <p><b>Worker:</b> ${worker ? escapeHtml(worker.name) : "Not assigned"}</p>
       <div class="card-actions">
-        <select onchange="assignWorker('${b.id}', this.value)">${workerOptions}</select>
-        <select onchange="changeStatus('${b.id}', this.value)">
-          <option value="pending" ${b.status === "pending" ? "selected" : ""}>pending</option>
-          <option value="scheduled" ${b.status === "scheduled" ? "selected" : ""}>scheduled</option>
-          <option value="collected" ${b.status === "collected" ? "selected" : ""}>collected</option>
-          <option value="cancelled" ${b.status === "cancelled" ? "selected" : ""}>cancelled</option>
+        <select class="worker-select" data-id="${b.id}">${workerOptions}</select>
+        <select class="status-select" data-id="${b.id}">
+          <option value="pending" ${b.status === "pending" ? "selected" : ""}>Pending</option>
+          <option value="approved" ${b.status === "approved" ? "selected" : ""}>Approved</option>
+          <option value="scheduled" ${b.status === "scheduled" ? "selected" : ""}>Scheduled</option>
+          <option value="collected" ${b.status === "collected" ? "selected" : ""}>Collected</option>
+          <option value="completed" ${b.status === "completed" ? "selected" : ""}>Completed</option>
+          <option value="cancelled" ${b.status === "cancelled" ? "selected" : ""}>Cancelled</option>
+          <option value="rejected" ${b.status === "rejected" ? "selected" : ""}>Rejected</option>
         </select>
+        <button class="btn-danger" data-delete="${b.id}">Delete</button>
       </div>
       <div class="card-actions">
         ${workerButton}
         <a class="btn-outline" target="_blank" href="${whatsappLink("91" + b.phone, customerMessage)}">WhatsApp customer</a>
-        <button class="btn-danger" onclick="deleteBooking('${b.id}')">Delete</button>
       </div>
     `;
     list.appendChild(card);
   });
-}
 
-// Give a booking to a worker
-function assignWorker(bookingId, workerId) {
-  const bookings = getBookings();
-  const booking = bookings.find(function (b) {
-    return b.id === bookingId;
+  // Wire up worker select
+  list.querySelectorAll("select.worker-select").forEach(function (select) {
+    select.addEventListener("change", async function () {
+      const bookingId = select.dataset.id;
+      const collectorId = select.value || null;
+      try {
+        await api.assignCollectorToPickup(bookingId, collectorId);
+        await loadData();
+        showWorkers();
+        showBookings();
+      } catch (error) {
+        alert("Failed to assign collector.");
+      }
+    });
   });
 
-  booking.workerId = workerId;
-
-  // Assigned: pending becomes scheduled. Unassigned: scheduled goes back to pending.
-  if (workerId && booking.status === "pending") booking.status = "scheduled";
-  if (!workerId && booking.status === "scheduled") booking.status = "pending";
-
-  saveBookings(bookings);
-  showWorkers();
-  showBookings();
-}
-
-function changeStatus(id, newStatus) {
-  const bookings = getBookings();
-  const booking = bookings.find(function (b) {
-    return b.id === id;
+  // Wire up status select
+  list.querySelectorAll("select.status-select").forEach(function (select) {
+    select.addEventListener("change", async function () {
+      const bookingId = select.dataset.id;
+      const newStatus = select.value;
+      try {
+        await api.updatePickupRequest(bookingId, { status: newStatus });
+        await loadData();
+        showStats();
+        showBookings();
+      } catch (error) {
+        alert("Failed to update status.");
+      }
+    });
   });
-  booking.status = newStatus;
-  saveBookings(bookings);
-  showWorkers();
-  showBookings();
-}
 
-function deleteBooking(id) {
-  if (!confirm("Delete this booking for good?")) return;
-  const bookings = getBookings().filter(function (b) {
-    return b.id !== id;
+  // Wire up delete buttons
+  list.querySelectorAll("button[data-delete]").forEach(function (button) {
+    button.addEventListener("click", async function () {
+      const bookingId = button.dataset.delete;
+      if (!confirm("Are you sure you want to delete booking " + bookingId + "? This action cannot be undone.")) return;
+      try {
+        await api.deletePickupRequest(bookingId);
+        await loadData();
+        showStats();
+        showUsers();
+        showBookings();
+        alert("Booking deleted successfully.");
+      } catch (error) {
+        alert("Failed to delete booking: " + (error.message || "Unknown error"));
+      }
+    });
   });
-  saveBookings(bookings);
-  showWorkers();
-  showBookings();
 }
 
-filter.addEventListener("change", showBookings);
-showWorkers();
-showBookings();
+if (filter) {
+  filter.addEventListener("change", showBookings);
+}
+if (searchInput) {
+  searchInput.addEventListener("input", showBookings);
+}
+
+init();

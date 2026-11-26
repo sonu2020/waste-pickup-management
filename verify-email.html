@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify your email - Clean Calicut</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
+
+    <main class="verify-page">
+      <div class="auth-wrap">
+        <div class="auth-welcome">
+          <h2>Verify your email</h2>
+          <p>A verification link has been sent to your email address. Please open it to activate your account.</p>
+          <ul class="benefits">
+            <li><span class="check">✓</span> Secure booking history</li>
+            <li><span class="check">✓</span> Live pickup status</li>
+            <li><span class="check">✓</span> Easy rebooking</li>
+          </ul>
+        </div>
+        <div class="verify-card">
+          <h2>Email verification</h2>
+          <div id="verifyInfo" class="success-note" hidden></div>
+          <div id="verifyError" class="error-msg" hidden></div>
+          <div id="verifySuccess" class="success-note" hidden></div>
+
+          <p id="verifyEmailLine" style="margin: 0 0 16px; color: #4a5a46; font-size: 15px;">
+            Registered email: <b id="verifyEmail">—</b>
+          </p>
+
+          <p style="margin: 0 0 16px; color: #4a5a46; font-size: 15px;">
+            Please verify your email address to continue.
+          </p>
+
+          <button type="button" id="resendBtn">Resend verification email</button>
+          <p class="auth-links" style="margin-top: 14px;">
+            Already verified? <a href="signin.html">Sign in</a>
+            &nbsp;·&nbsp;
+            <a href="index.html">Go home</a>
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+    </footer>
+
+    <script src="common.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
+    <script type="module" src="verify-email.js"></script>
+  </body>
+</html>

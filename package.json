@@ -1,7 +1,16 @@
 {
-  "dependencies": {
-    "cors": "^2.8.6",
-    "express": "^5.3.0",
-    "nodemailer": "^10.3.1"
+  "name": "waste-pickup",
+  "private": true,
+  "description": "Clean Calicut Waste Pickup Management - Frontend",
+  "scripts": {
+    "build:css": "postcss src/styles/main.css -o style.css",
+    "watch:css": "postcss src/styles/main.css -o style.css --watch"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "postcss-cli": "^11.0.0",
+    "postcss-import": "^17.0.1",
+    "postcss-preset-env": "^10.1.0"
   }
 }

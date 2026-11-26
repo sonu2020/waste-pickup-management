@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Account - Clean Calicut</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
+
+    <main class="account-page">
+      <div class="account-card">
+          <h2>Your profile</h2>
+          <p><b>Name:</b> <span id="accountName">–</span></p>
+          <p><b>Email:</b> <span id="accountEmail">–</span></p>
+          <p><b>Mobile:</b> <span id="accountMobile">–</span></p>
+          <p><b>Email verified:</b> <span id="accountVerified">–</span></p>
+          <button type="button" id="resendVerifyBtn" class="header-btn" style="margin-top: 8px;" hidden>Resend verification email</button>
+          <button type="button" id="logoutBtn" class="btn-danger">Logout</button>
+        </div>
+        <div id="changePasswordCard" class="account-card" hidden>
+          <h2>Change password</h2>
+          <form id="passwordForm" class="auth-form">
+            <div id="pwError" class="error-msg" hidden></div>
+            <div id="pwSuccess" class="success-note" hidden></div>
+            <label>
+              Current password
+              <span class="password-input">
+                <input type="password" id="currentPassword" placeholder="Current password" required />
+                <button type="button" class="toggle-pw">👁</button>
+              </span>
+            </label>
+            <label>
+              New password
+              <span class="password-input">
+                <input
+                  type="password"
+                  id="newPassword"
+                  placeholder="At least 8 characters"
+                  required
+                  minlength="8"
+                />
+                <button type="button" class="toggle-pw">👁</button>
+              </span>
+            </label>
+            <label>
+              Confirm new password
+              <span class="password-input">
+                <input type="password" id="confirmNewPassword" placeholder="Type it again" required minlength="8" />
+                <button type="button" class="toggle-pw">🙈</button>
+              </span>
+            </label>
+            <button type="submit" id="pwBtn">Change password</button>
+          </form>
+        </div>
+        <div id="googleNotice" class="account-card" hidden>
+          <h2>Password managed by Google</h2>
+          <p>
+            You signed in with Google, so your password is managed by your Google
+            account. Change your password in your Google account settings.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+    </footer>
+
+    <script src="common.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
+    <script type="module" src="account.js"></script>
+  </body>
+</html>

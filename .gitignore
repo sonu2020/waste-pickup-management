@@ -4,3 +4,7 @@ bookings.json
 backend/.env
 backend/node_modules/
 backend/bookings.json
+backend/data/
+backend/package-lock.json
+backend/serviceAccountKey.json
+.DS_Store

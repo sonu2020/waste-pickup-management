@@ -1,0 +1,27 @@
+.container {
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.container-narrow {
+  max-width: var(--container-max-width-narrow);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.container-wide {
+  max-width: var(--container-max-width-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.page {
+  max-width: var(--container-max-width-narrow);
+  margin: var(--space-8) auto;
+  padding: 0 var(--space-4);
+}
+
+.page.wide {
+  max-width: var(--container-max-width-wide);
+}

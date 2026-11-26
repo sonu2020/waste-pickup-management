@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create an account - Clean Calicut</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
+
+    <main class="register-page">
+      <div class="auth-wrap">
+        <div class="auth-welcome">
+          <h2>Join Clean Calicut</h2>
+          <p>Create your account to book pickups faster and track them anytime.</p>
+          <ul class="benefits">
+            <li><span class="check">✓</span> Secure booking history</li>
+            <li><span class="check">✓</span> Live pickup status</li>
+            <li><span class="check">✓</span> Easy rebooking</li>
+          </ul>
+        </div>
+        <div class="register-card">
+          <h2>Create your account</h2>
+          <form id="registerForm" class="auth-form register-form">
+            <div id="registerError" class="error-msg" hidden></div>
+            <label>Full name<input type="text" id="name" placeholder="Your full name" required /></label>
+            <label>Email address<input type="email" id="email" placeholder="you@example.com" required /></label>
+            <label>
+              Mobile number
+              <input
+                type="tel"
+                id="mobile"
+                placeholder="9876543210"
+                pattern="[0-9]{10}"
+                title="Enter a 10 digit Indian mobile number"
+                maxlength="10"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <span class="password-input">
+                <input type="password" id="password" placeholder="At least 8 characters" required minlength="8" />
+                <button type="button" class="toggle-pw">👁</button>
+              </span>
+            </label>
+            <label>
+              Confirm password
+              <span class="password-input">
+                <input type="password" id="confirmPassword" placeholder="Type it again" required minlength="8" />
+                <button type="button" class="toggle-pw">🙈</button>
+              </span>
+            </label>
+            <button type="submit" id="registerBtn">Create account</button>
+          </form>
+          <p class="auth-links">Already have an account? <a href="signin.html">Sign in</a></p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+    </footer>
+
+    <script src="common.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
+    <script type="module" src="register.js"></script>
+  </body>
+</html>

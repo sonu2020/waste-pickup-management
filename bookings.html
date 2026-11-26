@@ -12,36 +12,19 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header class="site-header">
-      <a href="index.html" class="logo"
-        ><span class="logo-icon">♻</span> CLEAN CALICUT</a
-      >
-      <nav class="menu">
-        <a href="index.html">Home</a>
-        <a href="request.html">Book pickup</a>
-        <a href="track.html">Track</a>
-        <a href="bookings.html" class="active">My bookings</a>
-        <a href="admin.html">Admin</a>
-      </nav>
-      <a href="request.html" class="header-btn">Book now</a>
-    </header>
+    <!-- TOP BAR (shared header component) -->
+    <div id="header-placeholder"></div>
 
-    <main class="page">
+    <main class="page wide">
       <p class="eyebrow">MY BOOKINGS</p>
       <h1 class="page-title">Your Bookings</h1>
 
-      <form id="searchForm" class="form-card">
-        <label
-          >Phone number
-          <input
-            type="tel"
-            id="phone"
-            placeholder="Enter the phone number you booked with"
-            required
-          />
-        </label>
-        <button type="submit">Show my bookings</button>
-      </form>
+      <div id="empty" hidden>
+        <div class="card-box empty">
+          <p>You have no bookings yet.</p>
+          <p><a href="request.html" class="btn-dark">Book a pickup</a></p>
+        </div>
+      </div>
 
       <div id="list"></div>
     </main>
@@ -51,6 +34,9 @@
     </footer>
 
     <script src="common.js"></script>
-    <script src="bookings.js"></script>
+    <script type="module" src="api.js"></script>
+    <script type="module" src="bookings.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="components/header.js"></script>
   </body>
 </html>

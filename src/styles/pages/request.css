@@ -1,0 +1,27 @@
+.request-page {
+  padding: var(--space-6) var(--space-4);
+}
+
+.success-box {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.success-icon {
+  font-size: var(--font-size-6xl);
+}
+
+.booking-id {
+  display: inline-block;
+  font-size: var(--font-size-5xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 3px;
+  color: var(--color-primary);
+  background: var(--color-bg-alt);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-lg);
+  margin: var(--space-2) 0 var(--space-4);
+}

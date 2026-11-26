@@ -1,7 +1,16 @@
-// Your WhatsApp number: 91 + 10 digits (no + or spaces)
+// ==================================================
+// CLEAN DISTRICT - PICKUP REQUEST
+// ==================================================
+
+import { api } from "./api.js";
+
+// ---------- Configuration ----------
+
+// Replace this with your real WhatsApp business number.
+// Format: country code + 10-digit number, without + or spaces.
 const BUSINESS_NUMBER = "919876543210";
 
-// Price of each service
+// Service prices
 const prices = {
   "Dry Waste": 49,
   "Wet Waste": 49,
@@ -9,72 +18,216 @@ const prices = {
   "Bulk Waste": 299,
 };
 
-// Find things on the page
+// ---------- Page Elements ----------
+
 const form = document.getElementById("pickupForm");
 const serviceBox = document.getElementById("service");
 const priceBox = document.getElementById("price");
 const dateBox = document.getElementById("date");
+const successBox = document.getElementById("success");
+const newIdBox = document.getElementById("newId");
+const waLink = document.getElementById("waLink");
 
-// Do not allow dates in the past
-dateBox.min = todayString();
-
-// If the user clicked "Book" on a service card, select that service
-const params = new URLSearchParams(window.location.search);
-const chosenService = params.get("service");
-if (chosenService && prices[chosenService]) {
-  serviceBox.value = chosenService;
+// Stop if this script is loaded on a page without the pickup form
+if (form && serviceBox && priceBox && dateBox) {
+  initializePickupForm();
 }
 
-// Show the price of the selected service
+// ---------- Initialize Form ----------
+
+function initializePickupForm() {
+  // Do not allow users to select a past date
+  dateBox.min = window.todayString();
+
+  // Read selected service from the URL
+  const params = new URLSearchParams(window.location.search);
+  const chosenService = params.get("service");
+
+  if (chosenService && prices[chosenService] !== undefined) {
+    serviceBox.value = chosenService;
+  }
+
+  // Display the initial service price
+  updatePrice();
+
+  // Update price when service changes
+  serviceBox.addEventListener("change", updatePrice);
+
+  // Handle form submission
+  form.addEventListener("submit", handleBooking);
+}
+
+// ---------- Price ----------
+
 function updatePrice() {
-  priceBox.textContent = "₹" + prices[serviceBox.value];
-}
-serviceBox.addEventListener("change", updatePrice);
-updatePrice();
+  const price = prices[serviceBox.value];
 
-// When the form is submitted
-form.addEventListener("submit", function (event) {
-  event.preventDefault(); // stop the page from reloading
+  priceBox.textContent =
+    price !== undefined ? `₹${price}` : "Price unavailable";
+}
+
+// ---------- Error Message ----------
+
+function showFormError(message) {
+  let errorBox = document.getElementById("bookingError");
+
+  if (!errorBox) {
+    errorBox = document.createElement("p");
+    errorBox.id = "bookingError";
+    errorBox.className = "error-msg";
+    errorBox.setAttribute("role", "alert");
+
+    form.prepend(errorBox);
+  }
+
+  errorBox.textContent = message;
+  errorBox.hidden = false;
+}
+
+function clearFormError() {
+  const errorBox = document.getElementById("bookingError");
+
+  if (errorBox) {
+    errorBox.hidden = true;
+    errorBox.textContent = "";
+  }
+}
+
+// ---------- Submit Booking ----------
+
+async function handleBooking(event) {
+  event.preventDefault();
+  clearFormError();
+
+  // Browser validation
+  if (!form.reportValidity()) {
+    return;
+  }
+
+  const service = serviceBox.value;
+  const price = prices[service];
+
+  if (price === undefined) {
+    showFormError("Please select a valid waste collection service.");
+    return;
+  }
+
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const address = document.getElementById("address").value.trim();
+  const area = document.getElementById("area").value.trim();
+  const date = dateBox.value;
+  const slot = document.getElementById("slot").value;
+  const notes = document.getElementById("notes").value.trim();
+
+  if (!/^[0-9]{10}$/.test(phone)) {
+    showFormError("Please enter a valid 10-digit phone number.");
+    return;
+  }
+
+  if (date < window.todayString()) {
+    showFormError("Please select today or a future pickup date.");
+    return;
+  }
 
   const booking = {
-    id: "CD" + Date.now().toString().slice(-6), // example: CD482913
-    service: serviceBox.value,
-    price: prices[serviceBox.value],
-    name: document.getElementById("name").value.trim(),
-    phone: document.getElementById("phone").value.trim(),
-    address: document.getElementById("address").value.trim(),
-    area: document.getElementById("area").value.trim(),
-    date: dateBox.value,
-    slot: document.getElementById("slot").value,
-    notes: document.getElementById("notes").value.trim(),
-    workerId: "",
-    status: "pending",
+    service,
+    price,
+    name,
+    phone,
+    email: "",
+    address,
+    area,
+    date,
+    slot,
+    notes,
+    waste_type: service,
+    quantity: "1",
+    pickup_address: area ? `${address}, ${area}` : address,
+    district: "",
+    pickup_date: date,
   };
 
-  // Add to the saved list
-  const bookings = getBookings();
-  bookings.push(booking);
-  saveBookings(bookings);
+  // Prevent repeated submissions
+  const submitButton = form.querySelector('[type="submit"]');
+  const originalButtonText = submitButton
+    ? submitButton.textContent
+    : "Confirm Booking";
 
-  // Hide the form and show the success box
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting...";
+  }
+
+  try {
+    // Save booking to the SQLite backend
+    const result = await api.createPickup(booking);
+
+    if (!result || !result.booking) {
+      throw new Error(
+        result?.message || "The server did not confirm your booking.",
+      );
+    }
+
+    // Use the ID generated by the backend
+    const confirmedBooking = {
+      ...booking,
+      ...result.booking,
+      id: result.booking.id,
+    };
+
+    showBookingSuccess(confirmedBooking);
+  } catch (error) {
+    console.error("Booking submission failed:", error);
+
+    showFormError(
+      error.message ||
+        "Could not submit your booking. Please check your connection and try again.",
+    );
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalButtonText;
+    }
+  }
+}
+
+// ---------- Show Booking Success ----------
+
+function showBookingSuccess(booking) {
+  if (!booking.id) {
+    showFormError("The booking was saved, but no booking ID was returned.");
+    return;
+  }
+
+  // Hide form after confirmed backend response
   form.hidden = true;
-  document.getElementById("newId").textContent = booking.id;
 
-  // WhatsApp button: sends the booking details to the business number
-  const text =
-    "Hello, I booked a pickup.\n" +
+  // Display booking ID
+  newIdBox.textContent = booking.id;
+
+  // Prepare WhatsApp message
+  const message =
+    "Hello, I booked a waste pickup.\n\n" +
     "Booking ID: " +
     booking.id +
     "\n" +
     "Service: " +
     booking.service +
     "\n" +
+    "Price: ₹" +
+    booking.price +
+    "\n" +
     "Name: " +
     booking.name +
     "\n" +
-    "Date: " +
-    formatDate(booking.date) +
-    ", " +
+    "Phone: " +
+    booking.phone +
+    "\n" +
+    "Pickup date: " +
+    window.formatDate(booking.date || booking.pickup_date) +
+    "\n" +
+    "Time slot: " +
     booking.slot +
     "\n" +
     "Address: " +
@@ -82,10 +235,18 @@ form.addEventListener("submit", function (event) {
     ", " +
     booking.area;
 
-  const waLink = document.getElementById("waLink");
+  // Set WhatsApp link
   if (waLink) {
-    waLink.href = whatsappLink(BUSINESS_NUMBER, text);
+    waLink.href = window.whatsappLink(BUSINESS_NUMBER, message);
+    waLink.rel = "noopener noreferrer";
   }
 
-  document.getElementById("success").hidden = false;
-});
+  // Show success message
+  successBox.hidden = false;
+
+  // Move the page to the success message
+  successBox.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
+}

@@ -1,0 +1,13 @@
+.bookings-page {
+  padding: var(--space-6) var(--space-4);
+}
+
+.empty-card {
+  text-align: center;
+  color: var(--color-text-light);
+  padding: var(--space-8) var(--space-4);
+}
+
+.empty-card p {
+  margin: var(--space-1) 0;
+}

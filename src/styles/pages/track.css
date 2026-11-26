@@ -1,0 +1,44 @@
+.track-page {
+  padding: var(--space-6) var(--space-4);
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-4) 0;
+}
+
+.progress-step {
+  flex: 1;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-light);
+  border-top: 4px solid #e0e6db;
+  padding-top: var(--space-2);
+}
+
+.progress-step span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  border-radius: var(--radius-full);
+  background: #e0e6db;
+  color: var(--color-surface);
+  margin: 0 auto var(--space-1);
+}
+
+.progress-step.done {
+  color: var(--color-primary);
+  border-top-color: var(--color-secondary);
+}
+
+.progress-step.done span {
+  background: var(--color-secondary);
+}
+
+.cancelled-note {
+  color: var(--color-danger) !important;
+  font-weight: var(--font-weight-bold);
+}

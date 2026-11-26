@@ -1,15 +1,30 @@
-// ---------- Bookings ----------
+// ==================================================
+// CLEAN DISTRICT - COMMON JAVASCRIPT
+// Shared functions used by all pages
+// ==================================================
+
+// ---------- Bookings: Local Storage ----------
 function getBookings() {
-  return JSON.parse(localStorage.getItem("bookings")) || [];
+  try {
+    return JSON.parse(localStorage.getItem("bookings")) || [];
+  } catch (error) {
+    console.error("Could not read bookings:", error);
+    return [];
+  }
 }
 
 function saveBookings(list) {
   localStorage.setItem("bookings", JSON.stringify(list));
 }
 
-// ---------- Workers ----------
+// ---------- Workers: Local Storage ----------
 function getWorkers() {
-  return JSON.parse(localStorage.getItem("workers")) || [];
+  try {
+    return JSON.parse(localStorage.getItem("workers")) || [];
+  } catch (error) {
+    console.error("Could not read workers:", error);
+    return [];
+  }
 }
 
 function saveWorkers(list) {
@@ -18,33 +33,53 @@ function saveWorkers(list) {
 
 // ---------- Helpers ----------
 
-// Makes text safe to show on a page
+// Safely display text without allowing HTML injection
 function escapeHtml(text) {
   const div = document.createElement("div");
-  div.textContent = text;
+  div.textContent = text == null ? "" : String(text);
   return div.innerHTML;
 }
 
-// Turns 2026-11-20 into 20/11/2026
+// Convert YYYY-MM-DD into DD/MM/YYYY
 function formatDate(text) {
-  const parts = text.split("-");
-  return parts[2] + "/" + parts[1] + "/" + parts[0];
+  if (!text) return "";
+
+  const parts = String(text).split("-");
+  if (parts.length !== 3) return text;
+
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-// Today's date in the format the date box uses
+// Today's date in YYYY-MM-DD format
 function todayString() {
-  const d = new Date();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return d.getFullYear() + "-" + month + "-" + day;
+  const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
-// A colored label for the status
+// Create a status badge
 function statusBadge(status) {
-  return `<span class="status status-${status}">${status}</span>`;
+  const safeStatus = escapeHtml(status || "pending").toLowerCase();
+
+  return `<span class="status status-${safeStatus}">${escapeHtml(status || "pending")}</span>`;
 }
 
-// A link that opens WhatsApp with a ready message
+// Create a WhatsApp link
 function whatsappLink(number, message) {
-  return "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
+  const cleanNumber = String(number).replace(/\D/g, "");
+
+  return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
 }
+
+// Make shared functions available to normal scripts and ES modules
+window.getBookings = getBookings;
+window.saveBookings = saveBookings;
+window.getWorkers = getWorkers;
+window.saveWorkers = saveWorkers;
+window.escapeHtml = escapeHtml;
+window.formatDate = formatDate;
+window.todayString = todayString;
+window.statusBadge = statusBadge;
+window.whatsappLink = whatsappLink;
