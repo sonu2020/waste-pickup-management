@@ -66,8 +66,10 @@ function highlightCurrentPage() {
 
   links.forEach((link) => {
     const href = link.getAttribute("href");
+    // Compare only the file name, ignoring ?query and #hash (e.g. index.html?home=1)
+    const linkPath = (href || "").split(/[?#]/)[0];
 
-    if (href === currentPath) {
+    if (linkPath === currentPath) {
       link.classList.add("active");
       link.setAttribute("aria-current", "page");
     } else {

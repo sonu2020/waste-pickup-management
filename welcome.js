@@ -1,32 +1,53 @@
-// welcome.js - Welcome screen for Clean Calicut
+/*
+ * welcome.js
+ * Clean District - First Visit Welcome Screen
+ *
+ * Show welcome screen only on the first visit.
+ * Once dismissed, users go directly to the homepage.
+ */
+
 (function () {
-  // HOW LONG THE WELCOME SCREEN STAYS (in milliseconds). Change this number only.
+  "use strict";
+
   var WELCOME_MS = 6500;
 
   var root = document.documentElement;
   var overlay = document.getElementById("welcome");
-  if (!overlay) return;
 
-  // Tell the failsafe in <head> that this script loaded
+  // Tell the head script that welcome.js has loaded.
   window.__welcomeReady = true;
 
-  // If the head script did not add "welcome-on" (for example because
-  // sessionStorage threw), add it now so the screen still shows.
-  if (!root.classList.contains("welcome-on")) {
-    root.classList.add("welcome-on");
+  // If there is no welcome screen, do nothing.
+  if (!overlay) {
+    root.classList.remove("welcome-on");
+    return;
   }
 
-  // Make the CSS bar and the photo crossfade use the same time
-  root.style.setProperty("--welcome-ms", WELCOME_MS + "ms");
+  // Check whether the visitor has already seen the welcome screen.
+  var alreadySeen = false;
 
-  // The script in <head> decides if the screen should show
+  try {
+    alreadySeen = localStorage.getItem("welcomeSeen") === "1";
+  } catch (error) {
+    console.warn("Welcome storage unavailable.", error);
+  }
+
+  // If already seen, remove the welcome screen immediately.
+  if (alreadySeen) {
+    overlay.remove();
+    root.classList.remove("welcome-on");
+    return;
+  }
+
+  // Only show the welcome screen when activated by index.html.
   if (!root.classList.contains("welcome-on")) {
     overlay.remove();
     return;
   }
 
-  // You can see this line in the browser console (Cmd + Option + J)
-  console.log("welcome ready");
+  root.style.setProperty("--welcome-ms", WELCOME_MS + "ms");
+
+  console.log("Clean District: First-visit welcome screen displayed.");
 
   var enterBtn = document.getElementById("welcomeEnter");
   var skipBtn = document.getElementById("welcomeSkip");
@@ -42,62 +63,88 @@
   var timer = null;
   var frame = null;
 
+  // Remember that the welcome screen has been seen.
   function markSeen() {
     try {
-      sessionStorage.setItem("welcomeSeen", "1");
-    } catch (e) {}
+      localStorage.setItem("welcomeSeen", "1");
+    } catch (error) {
+      console.warn("Could not save welcome status.", error);
+    }
   }
 
-  // Fade out, then remove the screen
+  // Close the welcome screen.
   function closeWelcome() {
     if (closed) return;
+
     closed = true;
+
     clearTimeout(timer);
-    cancelAnimationFrame(frame);
+
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+    }
+
     markSeen();
 
     overlay.classList.add("w-leaving");
-    setTimeout(function () {
-      overlay.remove();
-      root.classList.remove("welcome-on");
-    }, 850);
+
+    setTimeout(
+      function () {
+        overlay.remove();
+        root.classList.remove("welcome-on");
+      },
+      reduceMotion ? 0 : 850,
+    );
   }
 
-  if (enterBtn) enterBtn.addEventListener("click", closeWelcome);
-  if (skipBtn) skipBtn.addEventListener("click", closeWelcome);
-  if (bookLink) bookLink.addEventListener("click", markSeen);
+  // Enter Site button.
+  if (enterBtn) {
+    enterBtn.addEventListener("click", closeWelcome);
+  }
 
+  // Skip button.
+  if (skipBtn) {
+    skipBtn.addEventListener("click", closeWelcome);
+  }
+
+  // Book Pickup link: remember before navigating.
+  if (bookLink) {
+    bookLink.addEventListener("click", function () {
+      markSeen();
+    });
+  }
+
+  // Escape key closes the welcome screen.
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") closeWelcome();
-  });
-
-  // Keep the Tab key inside the welcome screen
-  overlay.addEventListener("keydown", function (event) {
-    if (event.key !== "Tab" || !skipBtn || !bookLink) return;
-    if (event.shiftKey && document.activeElement === skipBtn) {
-      event.preventDefault();
-      bookLink.focus();
-    } else if (!event.shiftKey && document.activeElement === bookLink) {
-      event.preventDefault();
-      skipBtn.focus();
+    if (event.key === "Escape" && !closed) {
+      closeWelcome();
     }
   });
 
-  // Live percentage next to the progress bar, and the automatic continue
-  if (!reduceMotion) {
-    var start = performance.now();
+  // Automatically continue after 6.5 seconds.
+  var start = performance.now();
 
-    function tick(now) {
-      var p = Math.min(1, (now - start) / WELCOME_MS);
-      if (percent) percent.textContent = Math.round(p * 100) + "%";
-      if (p < 1 && !closed) frame = requestAnimationFrame(tick);
+  function tick(now) {
+    if (closed) return;
+
+    var progress = Math.min(1, (now - start) / WELCOME_MS);
+
+    if (percent) {
+      percent.textContent = Math.round(progress * 100) + "%";
     }
-    frame = requestAnimationFrame(tick);
 
-    timer = setTimeout(closeWelcome, WELCOME_MS + 300);
+    if (progress < 1) {
+      frame = requestAnimationFrame(tick);
+    }
   }
 
-  // The photo cards move a little with the mouse (computers only)
+  if (!reduceMotion) {
+    frame = requestAnimationFrame(tick);
+  }
+
+  timer = setTimeout(closeWelcome, WELCOME_MS);
+
+  // Mouse movement effect on photo collage.
   if (
     collage &&
     !reduceMotion &&
@@ -106,11 +153,14 @@
     overlay.addEventListener("pointermove", function (event) {
       var x = (event.clientX / window.innerWidth - 0.5) * 2;
       var y = (event.clientY / window.innerHeight - 0.5) * 2;
+
       collage.style.setProperty("--mx", x.toFixed(3));
       collage.style.setProperty("--my", y.toFixed(3));
     });
   }
 
-  // Keyboard focus on the main button
-  if (enterBtn) enterBtn.focus({ preventScroll: true });
+  // Focus the Enter Site button.
+  if (enterBtn) {
+    enterBtn.focus({ preventScroll: true });
+  }
 })();

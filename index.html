@@ -3,170 +3,133 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>Clean District - Waste Pickup</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
+
     <link rel="stylesheet" href="style.css" />
 
-    <!-- Welcome screen: photo preload, fonts, styles -->
-    <link rel="preload" as="image" href="images/garbage.jpg" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Noto+Sans+Malayalam:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="welcome.css?v=4" />
-    <script>
-      // Decide before the page paints, so the home page never flashes first
-      (function () {
-        // Check the URL first, OUTSIDE try/catch, so ?welcome=1 always works
-        // even if sessionStorage is blocked (e.g. in some private modes).
-        var forced = location.search.indexOf("welcome=1") !== -1;
-        var show = forced;
-        if (!forced) {
-          try {
-            var seen = sessionStorage.getItem("welcomeSeen");
-            show = !seen && !location.hash;
-          } catch (e) {
-            show = !location.hash;
-          }
+    <!-- Homepage hero image and layout -->
+    <style>
+      #home-hero {
+        position: relative;
+        overflow: hidden;
+        min-height: 480px;
+        display: flex;
+        align-items: center;
+        background-color: #1f3a1a;
+        background-image: linear-gradient(
+          90deg,
+          rgba(10, 30, 10, 0.85),
+          rgba(10, 30, 10, 0.35)
+        );
+        border-radius: 18px;
+        margin: 35px auto;
+        max-width: 1200px;
+        padding: 55px;
+        color: white;
+        isolation: isolate;
+      }
+
+      #home-hero .hero-background-image {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        z-index: -2;
+      }
+
+      #home-hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(10, 30, 10, 0.88) 0%,
+          rgba(10, 30, 10, 0.55) 55%,
+          rgba(10, 30, 10, 0.15) 100%
+        );
+        z-index: -1;
+      }
+
+      #home-hero .hero-text {
+        position: relative;
+        z-index: 1;
+        max-width: 600px;
+      }
+
+      #home-hero .eyebrow {
+        color: #d6f2c4;
+      }
+
+      #home-hero h1 {
+        color: white;
+        font-size: clamp(2.5rem, 6vw, 4.5rem);
+        line-height: 1.08;
+        margin: 15px 0;
+      }
+
+      #home-hero .hero-sub {
+        color: #f1f5ef;
+        font-size: 1.1rem;
+        line-height: 1.7;
+        margin-bottom: 25px;
+      }
+
+      #home-hero .hero-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      @media (max-width: 600px) {
+        #home-hero {
+          min-height: 400px;
+          margin: 20px 12px;
+          padding: 30px 22px;
         }
-        if (show) document.documentElement.classList.add("welcome-on");
 
-        // Failsafe: if welcome.js never loads, remove the screen after 10 seconds
-        // (must be longer than WELCOME_MS + 3000, see welcome.js)
-        setTimeout(function () {
-          var o = document.getElementById("welcome");
-          if (o && !window.__welcomeReady) {
-            o.remove();
-            document.documentElement.classList.remove("welcome-on");
-          }
-        }, 10000);
-      })();
-    </script>
+        #home-hero h1 {
+          font-size: 2.6rem;
+        }
+      }
+    </style>
   </head>
+
   <body class="home">
-    <!-- ============ WELCOME SCREEN ============ -->
-    <div
-      id="welcome"
-      class="welcome"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="welcomeTitle"
-    >
-      <!-- Background: your two photos, tint, glow, grain, vignette -->
-      <div class="w-bg" aria-hidden="true">
-        <div class="w-bg-layer w-bg-a"></div>
-        <div class="w-bg-layer w-bg-b"></div>
-        <div class="w-tint"></div>
-        <div class="w-glow"></div>
-        <div class="w-grain"></div>
-        <div class="w-vignette"></div>
-      </div>
-
-      <!-- Floating leaves -->
-      <div class="w-leaves" aria-hidden="true">
-        <svg class="w-leaf w-leaf-1" viewBox="0 0 24 24">
-          <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" />
-        </svg>
-        <svg class="w-leaf w-leaf-2" viewBox="0 0 24 24">
-          <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" />
-        </svg>
-        <svg class="w-leaf w-leaf-3" viewBox="0 0 24 24">
-          <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" />
-        </svg>
-        <svg class="w-leaf w-leaf-4" viewBox="0 0 24 24">
-          <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" />
-        </svg>
-        <svg class="w-leaf w-leaf-5" viewBox="0 0 24 24">
-          <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" />
-        </svg>
-      </div>
-
-      <!-- Brand (top left) and Skip (top right) -->
-      <div class="w-brand">
-        <span class="w-brand-mark">♻</span>
-        <span class="w-brand-name">CLEAN CALICUT</span>
-      </div>
-      <button type="button" id="welcomeSkip" class="w-skip">Skip →</button>
-
-      <div class="w-stage">
-        <!-- Left: glass panel with text -->
-        <div class="w-panel">
-          <p class="w-item w-label" style="--i: 1">
-            <span class="w-dot"></span> RESIDENTIAL WASTE COLLECTION
-          </p>
-          <h2 id="welcomeTitle" class="w-item w-title" style="--i: 2">
-            Welcome to <em>Clean Calicut</em>
-          </h2>
-          <p class="w-item w-ml" lang="ml" style="--i: 3">സ്വാഗതം</p>
-          <p class="w-item w-tagline" style="--i: 4">
-            Fast, reliable household waste pickup, right at your door.
-          </p>
-
-          <div class="w-item w-loader" style="--i: 5" aria-hidden="true">
-            <div class="w-bar"><span></span></div>
-            <span id="welcomePercent" class="w-percent">0%</span>
-          </div>
-
-          <div class="w-item w-actions" style="--i: 6">
-            <button type="button" id="welcomeEnter" class="w-btn w-btn-primary">
-              Enter site <span aria-hidden="true">→</span>
-            </button>
-            <a id="welcomeBook" href="request.html" class="w-btn w-btn-ghost">
-              Book a pickup
-            </a>
-          </div>
-        </div>
-
-        <!-- Right: photo collage with your real photos -->
-        <div class="w-collage">
-          <div class="w-card w-card-main">
-            <figure class="w-photo">
-              <img
-                src="images/garbage.jpg"
-                alt="Green waste bins along a quiet street"
-              />
-            </figure>
-          </div>
-
-          <div class="w-card w-card-round">
-            <figure class="w-photo">
-              <img src="images/green.jpg" alt="Fresh green surroundings" />
-            </figure>
-          </div>
-
-          <div class="w-badge">
-            <span class="w-badge-icon">
-              <svg viewBox="0 0 24 24">
-                <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" />
-              </svg>
-            </span>
-            <span class="w-badge-text">
-              <strong>Doorstep pickup</strong>
-              <small>Right at your home</small>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TOP BAR (shared header component) -->
+    <!-- HEADER -->
     <div id="header-placeholder"></div>
 
     <!-- HERO -->
-    <section class="hero-card">
+    <section class="hero-card" id="home-hero">
+      <img
+        class="hero-background-image"
+        src="images/garbage.jpg"
+        alt="Clean District waste collection"
+      />
+
       <div class="hero-text">
         <p class="eyebrow">RESIDENTIAL WASTE COLLECTION</p>
+
         <h1>The Garbage<br />Company</h1>
+
         <p class="hero-sub">
           Fast, reliable household waste pickup in your district.
         </p>
+
         <div class="hero-buttons">
-          <a href="request.html" class="btn-dark">Book a Pickup →</a>
-          <a href="#how" class="btn-light">How It Works</a>
+          <a href="request.html" class="btn-dark"> Book a Pickup → </a>
+
+          <a href="#how" class="btn-light"> How It Works </a>
         </div>
       </div>
     </section>
@@ -181,44 +144,48 @@
           <span class="badge">Popular</span>
           <div class="service-icon">♻️</div>
           <h3>Dry Waste</h3>
+
           <div class="service-footer">
             <span class="price">From ₹49</span>
-            <a href="request.html?service=Dry%20Waste" class="btn-outline"
-              >Book →</a
-            >
+            <a href="request.html?service=Dry%20Waste" class="btn-outline">
+              Book →
+            </a>
           </div>
         </div>
 
         <div class="service-card">
           <div class="service-icon">🍎</div>
           <h3>Wet Waste</h3>
+
           <div class="service-footer">
             <span class="price">From ₹49</span>
-            <a href="request.html?service=Wet%20Waste" class="btn-outline"
-              >Book →</a
-            >
+            <a href="request.html?service=Wet%20Waste" class="btn-outline">
+              Book →
+            </a>
           </div>
         </div>
 
         <div class="service-card">
           <div class="service-icon">🛍️</div>
           <h3>Mixed Waste</h3>
+
           <div class="service-footer">
             <span class="price">From ₹59</span>
-            <a href="request.html?service=Mixed%20Waste" class="btn-outline"
-              >Book →</a
-            >
+            <a href="request.html?service=Mixed%20Waste" class="btn-outline">
+              Book →
+            </a>
           </div>
         </div>
 
         <div class="service-card">
           <div class="service-icon">📦</div>
           <h3>Bulk / Other Waste</h3>
+
           <div class="service-footer">
             <span class="price">From ₹299</span>
-            <a href="request.html?service=Bulk%20Waste" class="btn-outline"
-              >Book →</a
-            >
+            <a href="request.html?service=Bulk%20Waste" class="btn-outline">
+              Book →
+            </a>
           </div>
         </div>
       </div>
@@ -235,11 +202,13 @@
           <h3>Choose a service</h3>
           <p>Pick the type of waste you want collected.</p>
         </div>
+
         <div class="step">
           <div class="step-number">2</div>
           <h3>Fill the form</h3>
           <p>Enter your address, phone number and a date.</p>
         </div>
+
         <div class="step">
           <div class="step-number">3</div>
           <h3>We collect it</h3>
@@ -253,11 +222,8 @@
       <p>© 2026 Clean District Waste Pickup. All rights reserved.</p>
     </footer>
 
-    <!-- Your login scripts (unchanged) -->
+    <!-- AUTHENTICATION AND SHARED HEADER -->
     <script type="module" src="auth.js"></script>
     <script type="module" src="components/header.js"></script>
-
-    <!-- Welcome screen script -->
-    <script src="welcome.js?v=4" defer></script>
   </body>
 </html>

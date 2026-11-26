@@ -188,15 +188,18 @@ p {
 }
 
 .section {
-  padding: 70px 0;
+  padding: 40px 20px;
+  margin: 30px 20px;
 }
 
 .section-sm {
-  padding: 40px 0;
+  padding: 20px 20px;
+  margin: 20px 20px;
 }
 
 .section-lg {
-  padding: 100px 0;
+  padding: 50px 20px;
+  margin: 50px 20px;
 }
 
 .mt-1 {
@@ -375,6 +378,7 @@ button[type="submit"],
 .btn-light,
 .btn-outline,
 .btn-danger {
+  margin-top: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -393,6 +397,7 @@ button[type="submit"],
 button[type="submit"] {
   background: var(--color-primary);
   color: white;
+  margin-top: 15px;
 }
 
 .btn:hover,
@@ -447,8 +452,9 @@ button[type="submit"]:hover {
 .worker-card {
   width: 100%;
   max-width: 760px;
+
   margin: 0 auto;
-  padding: 34px;
+  padding: 35px;
   background: white;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -605,6 +611,7 @@ textarea::placeholder {
 .card,
 .card-box {
   transition: var(--transition);
+  margin-top: 47px;
 }
 
 .card:hover {
@@ -947,6 +954,7 @@ tbody tr:hover {
 .account-page {
   width: min(calc(100% - 40px), 1200px);
   margin: 0 auto;
+
   padding: 50px 0 75px;
   min-height: 65vh;
 }
