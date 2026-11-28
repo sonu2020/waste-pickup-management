@@ -10,6 +10,15 @@ export function escapeHtml(text) {
   return div.innerHTML;
 }
 
+// First letter for the circular account avatar: name → email → "U"
+function getInitial(user) {
+  var name = user && user.name ? String(user.name).trim() : "";
+  if (name) return name.charAt(0).toUpperCase();
+  var email = user && user.email ? String(user.email).trim() : "";
+  if (email) return email.charAt(0).toUpperCase();
+  return "U";
+}
+
 // Show / hide a loading state on a button (stops double submits)
 export function setButtonLoading(button, loading) {
   if (!button) return;
@@ -36,8 +45,8 @@ export function hideError(element) {
 }
 
 // Update the header on every page:
-// Logged out → "Sign in" button
-// Logged in  → "Hi, <first name>" + Account + Logout
+// Logged out → "Sign in" + "Register" buttons
+// Logged in  → "My Bookings" (or "Admin Dashboard") + circular account avatar
 export async function renderAuthBar() {
   const bar = document.getElementById("authBar");
   if (!bar) return;
@@ -46,43 +55,13 @@ export async function renderAuthBar() {
   const { session } = await import("./api.js");
   const user = session.getUser();
   if (user) {
-    const firstName = (user.name || "").split(" ")[0] || "there";
-    const isAdmin = user.role === "admin";
-
-    const hi = document.createElement("span");
-    hi.className = "auth-hi";
-    hi.textContent = "Hi, " + escapeHtml(firstName);
-    bar.appendChild(hi);
-
-    if (isAdmin) {
-      const adminLink = document.createElement("a");
-      adminLink.href = "admin.html";
-      adminLink.className = "auth-btn";
-      adminLink.textContent = "Admin Dashboard";
-      bar.appendChild(adminLink);
-    } else {
-      const bookingsLink = document.createElement("a");
-      bookingsLink.href = "bookings.html";
-      bookingsLink.className = "auth-btn";
-      bookingsLink.textContent = "My Bookings";
-      bar.appendChild(bookingsLink);
-    }
-
     const accountLink = document.createElement("a");
     accountLink.href = "account.html";
-    accountLink.className = "auth-btn";
-    accountLink.textContent = "Account";
+    accountLink.className = "auth-avatar";
+    accountLink.setAttribute("aria-label", "My Account");
+    accountLink.title = "My Account";
+    accountLink.textContent = getInitial(user);
     bar.appendChild(accountLink);
-
-    const logoutLink = document.createElement("a");
-    logoutLink.href = "#";
-    logoutLink.className = "auth-btn auth-logout";
-    logoutLink.textContent = "Logout";
-    logoutLink.addEventListener("click", function (event) {
-      event.preventDefault();
-      signOutApp();
-    });
-    bar.appendChild(logoutLink);
   } else {
     const signinLink = document.createElement("a");
     signinLink.href = "signin.html";
