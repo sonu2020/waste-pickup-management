@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "dev:mail": "maildev",
     "setup-email": "node setup-email.js",
     "seed": "node seed.js"
   },
@@ -17,5 +18,8 @@
     "dotenv": "^16.0.0",
     "express": "^5.3.0",
     "nodemailer": "^10.3.1"
+  },
+  "devDependencies": {
+    "maildev": "^3.0.0"
   }
 }

@@ -20,15 +20,136 @@
       <h1 class="page-title">Request a Pickup</h1>
 
       <form id="pickupForm" class="form-card">
-        <label
-          >Service
-          <select id="service">
-            <option value="Dry Waste">Dry Waste (from ₹49)</option>
-            <option value="Wet Waste">Wet Waste (from ₹49)</option>
-            <option value="Mixed Waste">Mixed Waste (from ₹59)</option>
-            <option value="Bulk Waste">Bulk / Other Waste (from ₹299)</option>
-          </select>
-        </label>
+        <!-- Hidden field kept for backward compatibility with existing submit logic -->
+        <input type="hidden" id="service" value="Dry Waste" />
+
+        <!-- Waste category + bag pricing selector -->
+        <div class="bag-selector" id="bagSelector">
+          <div class="bag-helper">
+            <button
+              type="button"
+              class="bag-back"
+              id="bagBack"
+              aria-label="Reset category selection"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+            </button>
+            <div class="bag-helper-text">
+              <strong>Select the number of bags for your selected category.</strong>
+              <span>Residential bookings only</span>
+            </div>
+          </div>
+
+          <div
+            class="category-pills"
+            id="categoryPills"
+            role="tablist"
+            aria-label="Waste category"
+          >
+            <button
+              type="button"
+              class="category-pill is-active"
+              data-category="Dry Waste"
+              role="tab"
+              aria-selected="true"
+            >
+              Dry waste
+            </button>
+            <button
+              type="button"
+              class="category-pill"
+              data-category="Wet Waste"
+              role="tab"
+              aria-selected="false"
+            >
+              Wet waste
+            </button>
+            <button
+              type="button"
+              class="category-pill"
+              data-category="Mixed Waste"
+              role="tab"
+              aria-selected="false"
+            >
+              Mixed waste
+            </button>
+            <button
+              type="button"
+              class="category-pill"
+              data-category="Bulk Waste"
+              role="tab"
+              aria-selected="false"
+            >
+              Bulk / Other Waste
+            </button>
+          </div>
+
+          <div class="pricing-card">
+            <p class="pricing-eyebrow" id="pricingEyebrow">DRY WASTE PRICING</p>
+            <h2 class="pricing-heading" id="pricingHeading">Dry Waste</h2>
+
+            <div
+              class="bag-options"
+              id="bagOptions"
+              role="radiogroup"
+              aria-label="Bag size"
+            ></div>
+
+            <div class="bag-stepper-row">
+              <span class="stepper-label">Number of bags</span>
+              <div class="stepper">
+                <button
+                  type="button"
+                  id="qtyMinus"
+                  aria-label="Decrease number of bags"
+                >
+                  &minus;
+                </button>
+                <span class="stepper-value" id="qtyValue" aria-live="polite">1</span>
+                <button
+                  type="button"
+                  id="qtyPlus"
+                  aria-label="Increase number of bags"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="subtotal-row">
+              <span id="subtotalLabel">Subtotal &middot; 1 bag</span>
+              <b id="subtotalValue">&amp;#8377;49</b>
+            </div>
+
+            <button type="button" id="addToCart" class="btn-dark add-to-cart">
+              Add to cart &rarr;
+            </button>
+          </div>
+
+          <div class="cart-summary" id="cartSummary" hidden>
+            <h3 class="cart-title">Your cart</h3>
+            <ul class="cart-list" id="cartList"></ul>
+            <div class="cart-total-row">
+              <span>Total</span>
+              <b id="cartTotal">&#8377;0</b>
+            </div>
+          </div>
+
+          <p class="cart-feedback" id="cartFeedback" role="status" hidden></p>
+        </div>
 
         <div class="row">
           <label

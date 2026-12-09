@@ -87,7 +87,7 @@ function showUsers() {
     return;
   }
 
-  let html = "<div class='card-box'><table style='width:100%;border-collapse:collapse;'>";
+  let html = "<div class='card-box'><div class='table-wrapper'><table style='width:100%;border-collapse:collapse;'>";
   html += "<tr style='border-bottom:2px solid #e5eadf;'><th style='text-align:left;padding:8px;'>ID</th><th style='text-align:left;padding:8px;'>Name</th><th style='text-align:left;padding:8px;'>Email</th><th style='text-align:left;padding:8px;'>Role</th><th style='text-align:left;padding:8px;'>Status</th><th style='text-align:left;padding:8px;'>Created</th></tr>";
   allUsers.forEach(function (u) {
     html += "<tr style='border-bottom:1px solid #f0f4ec;'>";
@@ -99,7 +99,7 @@ function showUsers() {
     html += "<td style='padding:8px;'>" + escapeHtml(u.created_at || "") + "</td>";
     html += "</tr>";
   });
-  html += "</table></div>";
+  html += "</table></div></div>";
   userList.innerHTML = html;
 }
 

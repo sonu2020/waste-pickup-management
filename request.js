@@ -1,5 +1,7 @@
 // ==================================================
 // CLEAN DISTRICT - PICKUP REQUEST
+// Interactive waste-category + bag-pricing selector
+// with quantity stepper, live subtotal and cart.
 // ==================================================
 
 import { api } from "./api.js";
@@ -10,12 +12,50 @@ import { api } from "./api.js";
 // Format: country code + 10-digit number, without + or spaces.
 const BUSINESS_NUMBER = "919876543210";
 
-// Service prices
-const prices = {
-  "Dry Waste": 49,
-  "Wet Waste": 49,
-  "Mixed Waste": 59,
-  "Bulk Waste": 299,
+// Category display metadata. `key` matches the value submitted to the
+// backend as the service / waste_type (kept compatible with existing data).
+const CATEGORIES = [
+  {
+    key: "Dry Waste",
+    label: "Dry waste",
+    eyebrow: "DRY WASTE PRICING",
+    heading: "Dry Waste",
+  },
+  {
+    key: "Wet Waste",
+    label: "Wet waste",
+    eyebrow: "WET WASTE PRICING",
+    heading: "Wet Waste",
+  },
+  {
+    key: "Mixed Waste",
+    label: "Mixed waste",
+    eyebrow: "MIXED WASTE PRICING",
+    heading: "Mixed Waste",
+  },
+  {
+    key: "Bulk Waste",
+    label: "Bulk / Other Waste",
+    eyebrow: "BULK / OTHER WASTE PRICING",
+    heading: "Bulk / Other Waste",
+  },
+];
+
+// Bag-size pricing per category.
+// - Dry Waste uses the explicit three-tier pricing requested.
+// - Wet / Mixed / Bulk reuse the existing base prices from the project
+//   (request.html service options + backend db.js waste_categories seed:
+//   Dry 49, Wet 49, Mixed 59, Bulk 299). No new prices were invented.
+// Add or edit tiers here to configure more bag sizes per category.
+const CATEGORY_PRICING = {
+  "Dry Waste": [
+    { label: "Small & Medium Bag", price: 49 },
+    { label: "Large Bag", price: 59 },
+    { label: "Extra-large Bag", price: 79 },
+  ],
+  "Wet Waste": [{ label: "Standard Bag", price: 49 }],
+  "Mixed Waste": [{ label: "Standard Bag", price: 59 }],
+  "Bulk Waste": [{ label: "Standard Item", price: 299 }],
 };
 
 // ---------- Page Elements ----------
@@ -28,42 +68,325 @@ const successBox = document.getElementById("success");
 const newIdBox = document.getElementById("newId");
 const waLink = document.getElementById("waLink");
 
+const categoryPills = document.getElementById("categoryPills");
+const pricingEyebrow = document.getElementById("pricingEyebrow");
+const pricingHeading = document.getElementById("pricingHeading");
+const bagOptions = document.getElementById("bagOptions");
+const qtyMinus = document.getElementById("qtyMinus");
+const qtyPlus = document.getElementById("qtyPlus");
+const qtyValue = document.getElementById("qtyValue");
+const subtotalLabel = document.getElementById("subtotalLabel");
+const subtotalValue = document.getElementById("subtotalValue");
+const addToCartBtn = document.getElementById("addToCart");
+const bagBack = document.getElementById("bagBack");
+const cartSummary = document.getElementById("cartSummary");
+const cartList = document.getElementById("cartList");
+const cartTotal = document.getElementById("cartTotal");
+const cartFeedback = document.getElementById("cartFeedback");
+
+// ---------- State ----------
+
+let activeCategory = "Dry Waste";
+let selectedBagIndex = 0;
+let bagCount = 1;
+let cart = [];
+
 // Stop if this script is loaded on a page without the pickup form
-if (form && serviceBox && priceBox && dateBox) {
+if (form && serviceBox && priceBox && dateBox && bagOptions) {
   initializePickupForm();
 }
 
-// ---------- Initialize Form ----------
+// ---------- Initialize ----------
 
 function initializePickupForm() {
   // Do not allow users to select a past date
   dateBox.min = window.todayString();
 
-  // Read selected service from the URL
+  // Read selected service from the URL (preserve existing deep-link behaviour)
   const params = new URLSearchParams(window.location.search);
   const chosenService = params.get("service");
-
-  if (chosenService && prices[chosenService] !== undefined) {
-    serviceBox.value = chosenService;
+  if (chosenService && CATEGORY_PRICING[chosenService]) {
+    activeCategory = chosenService;
   }
+  if (serviceBox) serviceBox.value = activeCategory;
 
-  // Display the initial service price
-  updatePrice();
+  renderCategoryPills();
+  renderBagOptions();
+  updatePricingCard();
+  updateSubtotal();
+  renderCart();
 
-  // Update price when service changes
-  serviceBox.addEventListener("change", updatePrice);
+  if (categoryPills) {
+    categoryPills.addEventListener("click", handlePillClick);
+  }
+  if (bagOptions) {
+    bagOptions.addEventListener("click", handleBagClick);
+  }
+  if (qtyMinus) qtyMinus.addEventListener("click", () => changeQuantity(-1));
+  if (qtyPlus) qtyPlus.addEventListener("click", () => changeQuantity(1));
+  if (addToCartBtn) addToCartBtn.addEventListener("click", addToCart);
+  if (bagBack) bagBack.addEventListener("click", resetCategorySelection);
+  if (cartList) cartList.addEventListener("click", handleCartClick);
 
-  // Handle form submission
   form.addEventListener("submit", handleBooking);
 }
 
-// ---------- Price ----------
+// ---------- Category pills ----------
 
-function updatePrice() {
-  const price = prices[serviceBox.value];
+function renderCategoryPills() {
+  if (!categoryPills) return;
+  categoryPills.querySelectorAll(".category-pill").forEach((pill) => {
+    const isActive = pill.dataset.category === activeCategory;
+    pill.classList.toggle("is-active", isActive);
+    pill.setAttribute("aria-selected", isActive ? "true" : "false");
+  });
+}
 
-  priceBox.textContent =
-    price !== undefined ? `₹${price}` : "Price unavailable";
+function handlePillClick(event) {
+  const pill = event.target.closest(".category-pill");
+  if (!pill) return;
+  selectCategory(pill.dataset.category);
+}
+
+function selectCategory(category) {
+  if (!CATEGORY_PRICING[category]) return;
+  activeCategory = category;
+  selectedBagIndex = 0;
+  if (serviceBox) serviceBox.value = category;
+  renderCategoryPills();
+  renderBagOptions();
+  updatePricingCard();
+  updateSubtotal();
+}
+
+// ---------- Bag size options ----------
+
+function renderBagOptions() {
+  if (!bagOptions) return;
+  const options = getActiveOptions();
+  bagOptions.innerHTML = "";
+
+  options.forEach((option, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bag-option";
+    button.dataset.index = String(index);
+    button.setAttribute("role", "radio");
+    const isSelected = index === selectedBagIndex;
+    button.classList.toggle("is-selected", isSelected);
+    button.setAttribute("aria-checked", isSelected ? "true" : "false");
+
+    const name = document.createElement("span");
+    name.className = "bag-option-name";
+    name.textContent = option.label;
+
+    const price = document.createElement("span");
+    price.className = "bag-option-price";
+    price.textContent = formatRupees(option.price);
+
+    button.appendChild(name);
+    button.appendChild(price);
+    bagOptions.appendChild(button);
+  });
+}
+
+function handleBagClick(event) {
+  const option = event.target.closest(".bag-option");
+  if (!option) return;
+  const index = Number(option.dataset.index);
+  if (Number.isNaN(index)) return;
+  selectedBagIndex = index;
+  renderBagOptions();
+  updateSubtotal();
+}
+
+// ---------- Pricing card ----------
+
+function updatePricingCard() {
+  const meta = CATEGORIES.find((c) => c.key === activeCategory);
+  if (meta) {
+    if (pricingEyebrow) pricingEyebrow.textContent = meta.eyebrow;
+    if (pricingHeading) pricingHeading.textContent = meta.heading;
+  }
+}
+
+// ---------- Quantity ----------
+
+function changeQuantity(delta) {
+  const next = bagCount + delta;
+  bagCount = Math.max(1, next);
+  updateSubtotal();
+}
+
+function updateSubtotal() {
+  const options = getActiveOptions();
+  const selected = options[selectedBagIndex] || options[0];
+  const unitPrice = selected ? selected.price : 0;
+  const subtotal = unitPrice * bagCount;
+
+  if (qtyValue) qtyValue.textContent = String(bagCount);
+  if (qtyMinus) qtyMinus.disabled = bagCount <= 1;
+
+  if (subtotalLabel) {
+    subtotalLabel.textContent = "Subtotal \u00B7 " + bagCount + " " + (bagCount === 1 ? "bag" : "bags");
+  }
+  if (subtotalValue) subtotalValue.textContent = formatRupees(subtotal);
+
+  // Keep the legacy "Estimated price" box in sync with the current selection
+  if (priceBox) priceBox.textContent = formatRupees(subtotal);
+}
+
+// ---------- Cart ----------
+
+function addToCart() {
+  clearCartFeedback();
+  const options = getActiveOptions();
+  const selected = options[selectedBagIndex] || options[0];
+
+  if (!selected || !Number.isFinite(selected.price) || selected.price <= 0) {
+    showCartFeedback("Please select a valid bag size before adding to cart.");
+    return;
+  }
+  if (!Number.isInteger(bagCount) || bagCount < 1) {
+    showCartFeedback("Please choose at least one bag.");
+    return;
+  }
+
+  const subtotal = selected.price * bagCount;
+  const item = {
+    category: activeCategory,
+    bagSize: selected.label,
+    unitPrice: selected.price,
+    quantity: bagCount,
+    subtotal,
+  };
+
+  cart.push(item);
+  renderCart();
+  showCartFeedback(
+    item.quantity +
+      " " +
+      (item.quantity === 1 ? "bag" : "bags") +
+      " of " +
+      item.bagSize +
+      " added to your cart.",
+  );
+}
+
+function handleCartClick(event) {
+  const removeBtn = event.target.closest(".cart-remove");
+  if (!removeBtn) return;
+  const index = Number(removeBtn.dataset.index);
+  if (Number.isNaN(index)) return;
+  cart.splice(index, 1);
+  clearCartFeedback();
+  renderCart();
+}
+
+function renderCart() {
+  if (!cartSummary || !cartList) return;
+
+  if (cart.length === 0) {
+    cartSummary.hidden = true;
+    cartList.innerHTML = "";
+    if (cartTotal) cartTotal.textContent = formatRupees(0);
+    updatePriceBox();
+    return;
+  }
+
+  cartSummary.hidden = false;
+  cartList.innerHTML = "";
+
+  let total = 0;
+  cart.forEach((item, index) => {
+    total += item.subtotal;
+
+    const li = document.createElement("li");
+    li.className = "cart-item";
+
+    const info = document.createElement("div");
+    info.className = "cart-item-info";
+
+    const title = document.createElement("strong");
+    title.textContent = item.category;
+
+    const detail = document.createElement("span");
+    detail.textContent =
+      item.bagSize + " \u00D7 " + item.quantity + " \u00B7 " + formatRupees(item.unitPrice) + " each";
+
+    info.appendChild(title);
+    info.appendChild(detail);
+
+    const end = document.createElement("div");
+    end.className = "cart-item-end";
+
+    const amount = document.createElement("b");
+    amount.textContent = formatRupees(item.subtotal);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "cart-remove";
+    remove.dataset.index = String(index);
+    remove.setAttribute("aria-label", "Remove " + item.category + " from cart");
+    remove.textContent = "\u00D7";
+
+    end.appendChild(amount);
+    end.appendChild(remove);
+
+    li.appendChild(info);
+    li.appendChild(end);
+    cartList.appendChild(li);
+  });
+
+  if (cartTotal) cartTotal.textContent = formatRupees(total);
+  updatePriceBox();
+}
+
+function updatePriceBox() {
+  if (!priceBox) return;
+  if (cart.length > 0) {
+    const total = cart.reduce((sum, item) => sum + item.subtotal, 0);
+    priceBox.textContent = formatRupees(total);
+  } else {
+    updateSubtotal();
+  }
+}
+
+function clearCartFeedback() {
+  if (!cartFeedback) return;
+  cartFeedback.hidden = true;
+  cartFeedback.textContent = "";
+}
+
+function showCartFeedback(message) {
+  if (!cartFeedback) return;
+  cartFeedback.textContent = message;
+  cartFeedback.hidden = false;
+}
+
+function resetCategorySelection() {
+  // Reset only the category/bag/quantity selection.
+  // Existing cart items and other booking fields are preserved.
+  activeCategory = "Dry Waste";
+  selectedBagIndex = 0;
+  bagCount = 1;
+  if (serviceBox) serviceBox.value = activeCategory;
+  clearCartFeedback();
+  renderCategoryPills();
+  renderBagOptions();
+  updatePricingCard();
+  updateSubtotal();
+}
+
+// ---------- Helpers ----------
+
+function getActiveOptions() {
+  return CATEGORY_PRICING[activeCategory] || [];
+}
+
+function formatRupees(amount) {
+  const value = Number(amount) || 0;
+  return "\u20B9" + value.toLocaleString("en-IN");
 }
 
 // ---------- Error Message ----------
@@ -104,14 +427,6 @@ async function handleBooking(event) {
     return;
   }
 
-  const service = serviceBox.value;
-  const price = prices[service];
-
-  if (price === undefined) {
-    showFormError("Please select a valid waste collection service.");
-    return;
-  }
-
   const name = document.getElementById("name").value.trim();
   const phone = document.getElementById("phone").value.trim();
   const address = document.getElementById("address").value.trim();
@@ -130,9 +445,33 @@ async function handleBooking(event) {
     return;
   }
 
+  // Build the order from the cart. If the cart is empty, fall back to the
+  // current selector so the original single-item booking path still works.
+  const orderItems = cart.length > 0 ? cart : [currentSelectionItem()];
+  const validItems = orderItems.filter(
+    (item) => item && item.category && Number.isFinite(item.unitPrice) && item.unitPrice > 0 && item.quantity >= 1,
+  );
+
+  if (validItems.length === 0) {
+    showFormError("Please add at least one item to your cart before confirming.");
+    return;
+  }
+
+  const totalPrice = validItems.reduce((sum, item) => sum + item.subtotal, 0);
+  const totalQuantity = validItems.reduce((sum, item) => sum + item.quantity, 0);
+  const distinctCategories = Array.from(new Set(validItems.map((item) => item.category)));
+  const wasteType = distinctCategories.length === 1 ? distinctCategories[0] : "Multiple";
+
+  const breakdown = validItems
+    .map((item) => item.category + " - " + item.bagSize + " x" + item.quantity + " = Rs." + item.subtotal)
+    .join("; ");
+  const finalNotes = notes
+    ? notes + " | Items: " + breakdown
+    : "Items: " + breakdown;
+
   const booking = {
-    service,
-    price,
+    service: wasteType,
+    price: totalPrice,
     name,
     phone,
     email: "",
@@ -140,9 +479,9 @@ async function handleBooking(event) {
     area,
     date,
     slot,
-    notes,
-    waste_type: service,
-    quantity: "1",
+    notes: finalNotes,
+    waste_type: wasteType,
+    quantity: String(totalQuantity),
     pickup_address: area ? `${address}, ${area}` : address,
     district: "",
     pickup_date: date,
@@ -192,6 +531,19 @@ async function handleBooking(event) {
   }
 }
 
+function currentSelectionItem() {
+  const options = getActiveOptions();
+  const selected = options[selectedBagIndex] || options[0];
+  const unitPrice = selected ? selected.price : 0;
+  return {
+    category: activeCategory,
+    bagSize: selected ? selected.label : "",
+    unitPrice,
+    quantity: bagCount,
+    subtotal: unitPrice * bagCount,
+  };
+}
+
 // ---------- Show Booking Success ----------
 
 function showBookingSuccess(booking) {
@@ -215,7 +567,7 @@ function showBookingSuccess(booking) {
     "Service: " +
     booking.service +
     "\n" +
-    "Price: ₹" +
+    "Price: \u20B9" +
     booking.price +
     "\n" +
     "Name: " +

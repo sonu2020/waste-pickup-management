@@ -19,7 +19,9 @@
       <div class="auth-wrap">
         <div class="auth-welcome">
           <h2>Join Clean Calicut</h2>
-          <p>Create your account to book pickups faster and track them anytime.</p>
+          <p>
+            Create your account to book pickups faster and track them anytime.
+          </p>
           <ul class="benefits">
             <li><span class="check">✓</span> Secure booking history</li>
             <li><span class="check">✓</span> Live pickup status</li>
@@ -30,37 +32,84 @@
           <h2>Create your account</h2>
           <form id="registerForm" class="auth-form register-form">
             <div id="registerError" class="error-msg" hidden></div>
-            <label>Full name<input type="text" id="name" placeholder="Your full name" required /></label>
-            <label>Email address<input type="email" id="email" placeholder="you@example.com" required /></label>
-            <label>
-              Mobile number
-              <input
-                type="tel"
-                id="mobile"
-                placeholder="9876543210"
-                pattern="[0-9]{10}"
-                title="Enter a 10 digit Indian mobile number"
-                maxlength="10"
+            <div class="row">
+              <label
+                >Full name<input
+                  type="text"
+                  id="name"
+                  placeholder="Your full name"
+                  required
+              /></label>
+              <label>
+                Phone number
+                <input
+                  type="tel"
+                  id="Phone"
+                  placeholder="9876543210"
+                  pattern="[0-9]{10}"
+                  title="Enter a 10 digit Indian mobile number"
+                  maxlength="10"
+                  required
+                />
+              </label>
+            </div>
+            <label
+              >Email address<input
+                type="email"
+                id="email"
+                placeholder="you@example.com"
                 required
-              />
-            </label>
-            <label>
-              Password
-              <span class="password-input">
-                <input type="password" id="password" placeholder="At least 8 characters" required minlength="8" />
-                <button type="button" class="toggle-pw">👁</button>
-              </span>
-            </label>
-            <label>
-              Confirm password
-              <span class="password-input">
-                <input type="password" id="confirmPassword" placeholder="Type it again" required minlength="8" />
-                <button type="button" class="toggle-pw">🙈</button>
-              </span>
-            </label>
+            /></label>
+            <div class="row">
+              <label>
+                Password
+                <span class="password-input">
+                  <input
+                    type="password"
+                    id="password"
+                    placeholder="At least 8 characters"
+                    required
+                    minlength="8"
+                  />
+                  <button
+                    type="button"
+                    class="toggle-pw"
+                    aria-label="Show password"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </span>
+              </label>
+              <label>
+                Confirm password
+                <span class="password-input">
+                  <input
+                    type="password"
+                    id="confirmPassword"
+                    placeholder="Type it again"
+                    required
+                    minlength="8"
+                  />
+                  <span class="pw-match" id="pwMatch" aria-hidden="true"></span>
+                </span>
+              </label>
+            </div>
             <button type="submit" id="registerBtn">Create account</button>
           </form>
-          <p class="auth-links">Already have an account? <a href="signin.html">Sign in</a></p>
+
+          <p class="auth-links">
+            Already have an account? <a href="signin.html">Sign in</a>
+          </p>
         </div>
       </div>
     </main>

@@ -8,9 +8,15 @@ const statusBadge = window.statusBadge;
 
 const list = document.getElementById("list");
 const empty = document.getElementById("empty");
+const bookingsCard = document.querySelector(".bookings-card");
 
 function renderBookings(bookings) {
   list.innerHTML = "";
+
+  // Enable in-panel scrolling only when there are more than 2 bookings
+  if (bookingsCard) {
+    bookingsCard.classList.toggle("has-many-bookings", bookings.length > 2);
+  }
 
   if (bookings.length === 0) {
     empty.hidden = false;

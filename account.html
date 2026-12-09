@@ -9,7 +9,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2" />
   </head>
   <body>
     <!-- TOP BAR (shared header component) -->
@@ -17,55 +17,120 @@
 
     <main class="account-page">
       <div class="account-card">
-          <h2>Your profile</h2>
-          <p><b>Name:</b> <span id="accountName">–</span></p>
-          <p><b>Email:</b> <span id="accountEmail">–</span></p>
-          <p><b>Mobile:</b> <span id="accountMobile">–</span></p>
-          <p><b>Email verified:</b> <span id="accountVerified">–</span></p>
-          <button type="button" id="resendVerifyBtn" class="header-btn" style="margin-top: 8px;" hidden>Resend verification email</button>
-          <button type="button" id="logoutBtn" class="btn-danger">Logout</button>
+        <div class="account-header">
+          <div class="account-id">
+            <span class="account-avatar" id="accountAvatar" aria-hidden="true">D</span>
+            <div class="account-id-text">
+              <h2 id="accountHeaderName">Your account</h2>
+              <span class="verified-pill" id="accountVerified">–</span>
+            </div>
+          </div>
+          <button type="button" id="logoutBtn" class="account-logout">Logout</button>
         </div>
-        <div id="changePasswordCard" class="account-card" hidden>
-          <h2>Change password</h2>
-          <form id="passwordForm" class="auth-form">
-            <div id="pwError" class="error-msg" hidden></div>
-            <div id="pwSuccess" class="success-note" hidden></div>
-            <label>
-              Current password
-              <span class="password-input">
-                <input type="password" id="currentPassword" placeholder="Current password" required />
-                
-              </span>
-            </label>
-            <label>
-              New password
-              <span class="password-input">
-                <input
-                  type="password"
-                  id="newPassword"
-                  placeholder="At least 8 characters"
-                  required
-                  minlength="8"
-                />
-                
-              </span>
-            </label>
-            <label>
-              Confirm new password
-              <span class="password-input">
-                <input type="password" id="confirmNewPassword" placeholder="Type it again" required minlength="8" />
-               
-              </span>
-            </label>
-            <button type="submit" id="pwBtn">Change password</button>
-          </form>
-        </div>
-        <div id="googleNotice" class="account-card" hidden>
-          <h2>Password managed by Google</h2>
-          <p>
-            You signed in with Google, so your password is managed by your Google
-            account. Change your password in your Google account settings.
-          </p>
+
+        <div class="account-body">
+          <div class="account-tabs" role="tablist" aria-label="Account settings">
+            <button
+              type="button"
+              class="account-tab is-active"
+              data-target="profilePanel"
+              role="tab"
+              aria-selected="true"
+            >
+              Profile Details
+            </button>
+            <button
+              type="button"
+              class="account-tab"
+              data-target="changePasswordCard"
+              role="tab"
+              aria-selected="false"
+            >
+              Change Password
+            </button>
+          </div>
+
+          <section id="profilePanel" class="account-panel" role="tabpanel">
+            <div class="account-field">
+              <span class="account-label">Name</span>
+              <div class="account-value" id="accountName">–</div>
+            </div>
+            <div class="account-field">
+              <span class="account-label">Email</span>
+              <div class="account-value">
+                <span id="accountEmail">–</span>
+              </div>
+            </div>
+            <div class="account-field">
+              <span class="account-label">Mobile</span>
+              <div class="account-value" id="accountMobile">–</div>
+            </div>
+            <button
+              type="button"
+              id="resendVerifyBtn"
+              class="btn-light account-resend"
+              hidden
+            >
+              Resend verification email
+            </button>
+          </section>
+
+          <section
+            id="changePasswordCard"
+            class="account-panel"
+            role="tabpanel"
+            hidden
+          >
+            <form id="passwordForm" class="auth-form account-form">
+              <div id="pwError" class="error-msg" hidden></div>
+              <div id="pwSuccess" class="success-note" hidden></div>
+              <label>
+                Current password
+                <span class="password-input">
+                  <input
+                    type="password"
+                    id="currentPassword"
+                    placeholder="Current password"
+                    required
+                  />
+                </span>
+              </label>
+              <label>
+                New password
+                <span class="password-input">
+                  <input
+                    type="password"
+                    id="newPassword"
+                    placeholder="At least 8 characters"
+                    required
+                    minlength="8"
+                  />
+                </span>
+              </label>
+              <label>
+                Confirm new password
+                <span class="password-input">
+                  <input
+                    type="password"
+                    id="confirmNewPassword"
+                    placeholder="Type it again"
+                    required
+                    minlength="8"
+                  />
+                </span>
+              </label>
+              <button type="submit" id="pwBtn">Change password</button>
+            </form>
+          </section>
+
+          <div id="googleNotice" class="account-panel" hidden>
+            <h2>Password managed by Google</h2>
+            <p>
+              You signed in with Google, so your password is managed by your
+              Google account. Change your password in your Google account
+              settings.
+            </p>
+          </div>
         </div>
       </div>
     </main>
@@ -78,5 +143,29 @@
     <script type="module" src="auth.js"></script>
     <script type="module" src="components/header.js"></script>
     <script type="module" src="account.js"></script>
+    <script>
+      // Pill tab switching for the account card
+      (function () {
+        var tabs = document.querySelectorAll(".account-tab");
+        tabs.forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            tabs.forEach(function (t) {
+              t.classList.remove("is-active");
+              t.setAttribute("aria-selected", "false");
+            });
+            tab.classList.add("is-active");
+            tab.setAttribute("aria-selected", "true");
+
+            document
+              .querySelectorAll(".account-panel")
+              .forEach(function (panel) {
+                panel.hidden = true;
+              });
+            var target = document.getElementById(tab.dataset.target);
+            if (target) target.hidden = false;
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

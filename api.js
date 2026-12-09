@@ -29,6 +29,7 @@ async function request(path, options) {
 
 export const api = {
   base: API_BASE,
+  request: function (path, options) { return request(path, options); },
   health: function () { return request("/api/health"); },
   register: function (data) { return request("/api/auth/register", { method: "POST", body: JSON.stringify(data) }); },
   login: function (data) { return request("/api/auth/login", { method: "POST", body: JSON.stringify(data) }); },

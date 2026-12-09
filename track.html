@@ -15,35 +15,48 @@
     <!-- TOP BAR (shared header component) -->
     <div id="header-placeholder"></div>
 
-    <main class="page">
-      <p class="eyebrow">TRACK</p>
-      <h1 class="page-title">Track Your Pickup</h1>
-
-      <form id="trackForm" class="form-card">
-        <div class="row">
-          <label
-            >Booking ID
-            <input
-              type="text"
-              id="bookingId"
-              placeholder="Example: CD482913"
-              required
-            />
-          </label>
-          <label
-            >Phone number
-            <input
-              type="tel"
-              id="phone"
-              placeholder="10 digit number"
-              required
-            />
-          </label>
+    <main class="signin-page track-page">
+      <div class="auth-wrap">
+        <div class="auth-welcome">
+          <p class="eyebrow">TRACK PICKUP</p>
+          <h2>Track Your Pickup</h2>
+          <p>
+            Enter your booking ID and phone number to see the live status of
+            your waste pickup.
+          </p>
+          <ul class="benefits">
+            <li><span class="check">✓</span> Live pickup status</li>
+            <li><span class="check">✓</span> Collection history</li>
+            <li><span class="check">✓</span> Assigned collector details</li>
+          </ul>
         </div>
-        <button type="submit">Track</button>
-      </form>
+        <div class="signin-card track-card">
+          <h2>Track Your Pickup</h2>
+          <form id="trackForm" class="auth-form track-form">
+            <label
+              >Booking ID
+              <input
+                type="text"
+                id="bookingId"
+                placeholder="Example: CD482913"
+                required
+              />
+            </label>
+            <label
+              >Phone number
+              <input
+                type="tel"
+                id="phone"
+                placeholder="10 digit number"
+                required
+              />
+            </label>
 
-      <div id="result"></div>
+            <button type="submit" id="trackBtn">Track</button>
+          </form>
+          <div id="result"></div>
+        </div>
+      </div>
     </main>
 
     <footer class="site-footer">

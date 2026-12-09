@@ -160,8 +160,6 @@ db.exec(`
     updated_at TEXT NOT NULL
   );
 `);
-
-// Create notifications table if not exists
 db.exec(`
   CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -184,6 +182,52 @@ db.exec("CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(u
 db.exec("CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read)");
 db.exec("CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)");
 db.exec("CREATE INDEX IF NOT EXISTS idx_users_firebase_uid ON users(firebase_uid)");
+
+// ---------- Super Admin tables ----------
+
+// Service areas
+db.exec(`
+  CREATE TABLE IF NOT EXISTS service_areas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    district TEXT,
+    description TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+`);
+
+// Activity logs (append-only, not editable from dashboard)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS activity_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_id INTEGER,
+    actor_name TEXT,
+    actor_role TEXT,
+    activity_type TEXT NOT NULL,
+    description TEXT NOT NULL,
+    ip_address TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (actor_id) REFERENCES users(id)
+  );
+`);
+
+// System settings (key-value)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS system_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT NOT NULL,
+    updated_by INTEGER
+  );
+`);
+
+// Create indexes for new tables
+db.exec("CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs(created_at)");
+db.exec("CREATE INDEX IF NOT EXISTS idx_activity_logs_actor ON activity_logs(actor_id)");
+db.exec("CREATE INDEX IF NOT EXISTS idx_activity_logs_type ON activity_logs(activity_type)");
+db.exec("CREATE INDEX IF NOT EXISTS idx_service_areas_active ON service_areas(is_active)");
 
 // Create sessions table for token-based authentication
 db.exec(`
@@ -221,6 +265,37 @@ if (catCount === 0) {
   insert.run("Wet Waste", "Food scraps, organic waste and compostable materials", 1, 49);
   insert.run("Mixed Waste", "General mixed household waste", 1, 59);
   insert.run("Bulk Waste", "Furniture, appliances and large items", 1, 299);
+}
+
+// Seed default service areas if empty
+const areaCount = db.prepare("SELECT COUNT(*) AS c FROM service_areas").get().c;
+if (areaCount === 0) {
+  const insert = db.prepare("INSERT INTO service_areas (name, district, description, is_active, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)");
+  const now = new Date().toISOString();
+  insert.run("Ward 1", "Calicut", "Central city area", now, now);
+  insert.run("Ward 2", "Calicut", "North residential zone", now, now);
+  insert.run("Ward 3", "Calicut", "South coastal area", now, now);
+  insert.run("Ward 4", "Calicut", "East industrial zone", now, now);
+  insert.run("Ward 5", "Calicut", "West suburban area", now, now);
+}
+
+// Seed default system settings if empty
+const settingCount = db.prepare("SELECT COUNT(*) AS c FROM system_settings").get().c;
+if (settingCount === 0) {
+  const insert = db.prepare("INSERT INTO system_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, NULL)");
+  const now = new Date().toISOString();
+  insert.run("platform_name", "Clean Calicut", now);
+  insert.run("platform_contact_email", "support@cleancalicut.local", now);
+  insert.run("platform_contact_phone", "919876543210", now);
+  insert.run("service_availability", "1", now);
+  insert.run("price_small_bag", "49", now);
+  insert.run("price_medium_bag", "59", now);
+  insert.run("price_large_bag", "79", now);
+  insert.run("price_extra_large_bag", "99", now);
+  insert.run("enable_dry_waste", "1", now);
+  insert.run("enable_wet_waste", "1", now);
+  insert.run("enable_mixed_waste", "1", now);
+  insert.run("enable_bulk_waste", "1", now);
 }
 
 export default db;

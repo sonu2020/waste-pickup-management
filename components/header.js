@@ -44,6 +44,12 @@ async function loadHeader() {
 
     syncAdminLinks(isAdmin);
 
+    // Show super admin link only to super admins
+    const isSuperAdmin = user && user.role === "superadmin";
+    placeholder.querySelectorAll(".superadmin-only").forEach((link) => {
+      link.hidden = !isSuperAdmin;
+    });
+
     // Copy authentication controls into the mobile header
     syncMobileAuthBar();
   } catch (error) {

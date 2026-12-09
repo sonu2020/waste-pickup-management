@@ -40,11 +40,25 @@ async function loadProfile() {
   emailEl.textContent = escapeHtml(user.email || "");
   mobileEl.textContent = escapeHtml((profile && profile.phone) || "");
 
+  // Dynamic header name + avatar initial
+  const headerName = document.getElementById("accountHeaderName");
+  const avatar = document.getElementById("accountAvatar");
+  const displayName = ((profile && profile.name) || "").trim();
+  if (headerName) headerName.textContent = displayName || "Your account";
+  if (avatar) {
+    avatar.textContent = displayName ? displayName.charAt(0).toUpperCase() : "D";
+  }
+  // Keep the navbar avatar initial in sync when present
+  const navAvatar = document.querySelector(".auth-avatar");
+  if (navAvatar && displayName) {
+    navAvatar.textContent = displayName.charAt(0).toUpperCase();
+  }
+
   // Show email verification status
   const verifiedEl = document.getElementById("accountVerified");
   const resendBtn = document.getElementById("resendVerifyBtn");
   if (verifiedEl) {
-    verifiedEl.textContent = user.is_active ? "Yes" : "No";
+    verifiedEl.textContent = user.is_active ? "Verified" : "Not verified";
   }
   if (resendBtn) {
     if (user.is_active) {
@@ -70,8 +84,7 @@ async function loadProfile() {
     }
   }
 
-  // No Google sign-in anymore
-  if (changeCard) changeCard.hidden = false;
+  // No Google sign-in anymore; tab visibility is handled by the page markup
   if (googleCard) googleCard.hidden = true;
 }
 
