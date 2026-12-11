@@ -1,57 +1,287 @@
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+/* Base typography - minimal global styles, page-specific styles should use classes */
+html {
+  font-size: var(--font-size-root);
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background: var(--color-bg);
+  margin: 0;
+}
+
+/* Headings - use utility classes for specific sizes */
+h1, h2, h3, h4, h5, h6 {
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
   line-height: var(--line-height-tight);
+  margin: 0 0 var(--space-3);
 }
 
-h1 {
-  font-size: var(--font-size-6xl);
-  margin-bottom: var(--space-4);
-}
+/* Utility classes for heading sizes */
+.text-h1 { font-size: var(--font-size-6xl); color: var(--color-primary); letter-spacing: var(--letter-spacing-tighter); }
+.text-h2 { font-size: var(--font-size-4xl); color: var(--color-primary); letter-spacing: var(--letter-spacing-tight); }
+.text-h3 { font-size: var(--font-size-2xl); color: var(--color-primary); letter-spacing: var(--letter-spacing-tight); }
+.text-h4 { font-size: var(--font-size-xl); color: var(--color-primary); letter-spacing: var(--letter-spacing-normal); }
+.text-h5 { font-size: var(--font-size-lg); color: var(--color-primary); letter-spacing: var(--letter-spacing-normal); }
+.text-h6 { font-size: var(--font-size-base); color: var(--color-primary); letter-spacing: var(--letter-spacing-normal); }
 
-h2 {
+/* Page title - main dashboard title */
+.page-title {
   font-size: var(--font-size-4xl);
-  margin-bottom: var(--space-4);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tighter);
+  color: var(--color-primary);
+  margin: 0 0 var(--page-title-gap);
 }
 
-h3 {
+/* Page description - supporting text below page title */
+.page-description {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--description-gap);
+}
+
+/* Section heading - major section titles */
+.section-heading {
   font-size: var(--font-size-2xl);
-  margin-bottom: var(--space-3);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-tight);
+  color: var(--color-primary);
+  margin: 0 0 var(--space-4);
 }
 
-p {
-  margin-bottom: var(--space-4);
+/* Card heading - inside cards */
+.card-heading {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  color: var(--color-primary);
+  margin: 0;
+}
+
+/* KPI number */
+.kpi-value {
+  font-size: var(--font-size-kpi);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tighter);
+  color: var(--color-primary);
+}
+
+/* KPI label */
+.kpi-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
   color: var(--color-text-muted);
 }
 
+/* KPI subtitle */
+.kpi-subtitle {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  color: var(--color-text-muted);
+}
+
+/* Body text */
+.body-text {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: var(--letter-spacing-normal);
+  color: var(--color-text);
+}
+
+/* Supporting description */
+.supporting-text {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  color: var(--color-text-muted);
+}
+
+/* Form label */
+.form-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-wide);
+  color: var(--color-primary);
+  text-transform: uppercase;
+}
+
+/* Table heading */
+.table-heading {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-wider);
+  color: var(--color-primary);
+  text-transform: uppercase;
+}
+
+/* Table content */
+.table-content {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: var(--letter-spacing-normal);
+  color: var(--color-text);
+}
+
+/* Button text */
+.btn-text {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  font-family: var(--font-family);
+}
+
+/* Status badge text */
+.badge-text {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  text-transform: capitalize;
+}
+
+/* Paragraphs - base style */
+p {
+  margin-bottom: var(--space-3);
+}
+
+/* Utility classes for text colors */
+.text-primary { color: var(--color-primary); }
+.text-secondary { color: var(--color-secondary); }
+.text-muted { color: var(--color-text-muted); }
+.text-light { color: var(--color-text-light); }
+.text-success { color: var(--color-success); }
+.text-danger { color: var(--color-danger); }
+.text-warning { color: var(--color-warning); }
+.text-info { color: var(--color-info); }
+
+/* Utility classes for text weights */
+.font-normal { font-weight: var(--font-weight-normal); }
+.font-medium { font-weight: var(--font-weight-medium); }
+.font-semibold { font-weight: var(--font-weight-semibold); }
+.font-bold { font-weight: var(--font-weight-bold); }
+
+/* Utility classes for text sizes */
+.text-2xs { font-size: var(--font-size-2xs); }
+.text-xs { font-size: var(--font-size-xs); }
+.text-sm { font-size: var(--font-size-sm); }
+.text-base { font-size: var(--font-size-base); }
+.text-lg { font-size: var(--font-size-lg); }
+.text-xl { font-size: var(--font-size-xl); }
+.text-2xl { font-size: var(--font-size-2xl); }
+.text-3xl { font-size: var(--font-size-3xl); }
+.text-4xl { font-size: var(--font-size-4xl); }
+.text-5xl { font-size: var(--font-size-5xl); }
+.text-6xl { font-size: var(--font-size-6xl); }
+
+/* Utility classes for line heights */
+.leading-tight { line-height: var(--line-height-tight); }
+.leading-snug { line-height: var(--line-height-snug); }
+.leading-normal { line-height: var(--line-height-normal); }
+.leading-relaxed { line-height: var(--line-height-relaxed); }
+.leading-loose { line-height: var(--line-height-loose); }
+
+/* Utility classes for letter spacing */
+.tracking-tighter { letter-spacing: var(--letter-spacing-tighter); }
+.tracking-tight { letter-spacing: var(--letter-spacing-tight); }
+.tracking-normal { letter-spacing: var(--letter-spacing-normal); }
+.tracking-wide { letter-spacing: var(--letter-spacing-wide); }
+.tracking-wider { letter-spacing: var(--letter-spacing-wider); }
+.tracking-widest { letter-spacing: var(--letter-spacing-widest); }
+
+/* Eyebrow style */
 .eyebrow {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  letter-spacing: 3px;
+  letter-spacing: var(--letter-spacing-widest);
   text-transform: uppercase;
   color: var(--color-secondary);
   margin-bottom: var(--space-2);
 }
 
-.section-title {
-  font-size: var(--font-size-2xl);
-  margin: var(--space-8) 0 var(--space-4);
-  color: var(--color-primary);
+/* Links */
+a {
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
-.page-title {
-  font-size: var(--font-size-5xl);
-  margin: 0 0 var(--space-4);
+a:hover {
   color: var(--color-primary);
+  text-decoration: underline;
 }
 
-.summary {
-  color: var(--color-text-light);
-  font-weight: var(--font-weight-bold);
-  margin: -0.375rem 0 1rem;
+/* Button base - minimal */
+button {
+  font-family: inherit;
+}
+
+/* Responsive typography adjustments */
+@media (max-width: 768px) {
+  :root {
+    --font-size-kpi: clamp(1.75rem, 5vw, 2rem);
+  }
+  
+  .page-title {
+    font-size: var(--font-size-3xl);
+  }
+  
+  .section-heading {
+    font-size: var(--font-size-xl);
+  }
+  
+  .card-heading {
+    font-size: var(--font-size-base);
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --content-padding-x: var(--space-4);
+    --content-padding-y: var(--space-5);
+    --content-gap: var(--space-5);
+    --card-padding: var(--space-4);
+    --card-padding-sm: var(--space-3);
+    --kpi-gap: var(--space-3);
+    --section-gap: var(--space-5);
+    --description-gap: var(--space-5);
+  }
+  
+  .page-title {
+    font-size: var(--font-size-2xl);
+  }
+  
+  .section-heading {
+    font-size: var(--font-size-lg);
+  }
+  
+  .card-heading {
+    font-size: var(--font-size-sm);
+  }
+  
+  .kpi-value {
+    font-size: var(--font-size-3xl);
+  }
+  
+  .kpi-label {
+    font-size: var(--font-size-xs);
+  }
 }

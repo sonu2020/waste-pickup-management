@@ -175,7 +175,7 @@
   border-radius: var(--radius-md);
 }
 
-@media (max-width: var(--breakpoint-sm)) {
+@media (max-width: 600px) {
   .signin-card {
     padding: var(--space-5);
     margin: 0 var(--space-3);

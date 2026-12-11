@@ -44,7 +44,7 @@
   margin-bottom: var(--space-6);
 }
 
-@media (max-width: var(--breakpoint-sm)) {
+@media (max-width: 600px) {
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }

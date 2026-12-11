@@ -1,171 +1,178 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Account - Clean Calicut</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="style.css?v=2" />
-  </head>
-  <body>
-    <!-- TOP BAR (shared header component) -->
-    <div id="header-placeholder"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account - Clean Calicut</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP BAR (shared header component) -->
+  <div id="header-placeholder"></div>
 
-    <main class="account-page">
-      <div class="account-card">
-        <div class="account-header">
-          <div class="account-id">
-            <span class="account-avatar" id="accountAvatar" aria-hidden="true">D</span>
-            <div class="account-id-text">
-              <h2 id="accountHeaderName">Your account</h2>
-              <span class="verified-pill" id="accountVerified">–</span>
-            </div>
+  <main class="account-page">
+    <div class="account-card form-card">
+      <div class="account-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-light);">
+        <div class="account-id" style="display: flex; align-items: center; gap: var(--space-3);">
+          <span class="account-avatar" id="accountAvatar" aria-hidden="true" style="width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--color-primary-light); color: var(--color-primary); display: flex; align-items: center; justify-content: center; font-size: var(--font-size-xl); font-weight: var(--font-weight-bold);">D</span>
+          <div class="account-id-text">
+            <h2 id="accountHeaderName" style="margin: 0; font-size: var(--font-size-xl); color: var(--color-primary);">Your account</h2>
+            <span class="verified-pill" id="accountVerified" style="font-size: var(--font-size-xs); padding: 2px 8px; border-radius: var(--radius-full); background: var(--color-success-bg); color: var(--color-success); font-weight: var(--font-weight-bold);">–</span>
           </div>
-          <button type="button" id="logoutBtn" class="account-logout">Logout</button>
+        </div>
+        <button type="button" id="logoutBtn" class="account-logout btn btn-outline" style="padding: var(--space-2) var(--space-4);">Logout</button>
+      </div>
+
+      <div class="account-body">
+        <div class="account-tabs" role="tablist" aria-label="Account settings" style="display: flex; gap: var(--space-2); margin-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-light); padding-bottom: var(--space-2);">
+          <button
+            type="button"
+            class="account-tab is-active btn btn-outline"
+            data-target="profilePanel"
+            role="tab"
+            aria-selected="true"
+            style="padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary);"
+          >
+            Profile Details
+          </button>
+          <button
+            type="button"
+            class="account-tab btn btn-outline"
+            data-target="changePasswordCard"
+            role="tab"
+            aria-selected="false"
+            style="padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);"
+          >
+            Change Password
+          </button>
         </div>
 
-        <div class="account-body">
-          <div class="account-tabs" role="tablist" aria-label="Account settings">
-            <button
-              type="button"
-              class="account-tab is-active"
-              data-target="profilePanel"
-              role="tab"
-              aria-selected="true"
-            >
-              Profile Details
-            </button>
-            <button
-              type="button"
-              class="account-tab"
-              data-target="changePasswordCard"
-              role="tab"
-              aria-selected="false"
-            >
-              Change Password
-            </button>
+        <section id="profilePanel" class="account-panel" role="tabpanel">
+          <div class="account-field" style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-light);">
+            <span class="account-label" style="display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); margin-bottom: var(--space-1);">Name</span>
+            <div class="account-value" id="accountName" style="font-size: var(--font-size-base); color: var(--color-text);">–</div>
           </div>
-
-          <section id="profilePanel" class="account-panel" role="tabpanel">
-            <div class="account-field">
-              <span class="account-label">Name</span>
-              <div class="account-value" id="accountName">–</div>
+          <div class="account-field" style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-light);">
+            <span class="account-label" style="display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); margin-bottom: var(--space-1);">Email</span>
+            <div class="account-value" style="font-size: var(--font-size-base); color: var(--color-text);">
+              <span id="accountEmail">–</span>
             </div>
-            <div class="account-field">
-              <span class="account-label">Email</span>
-              <div class="account-value">
-                <span id="accountEmail">–</span>
-              </div>
-            </div>
-            <div class="account-field">
-              <span class="account-label">Mobile</span>
-              <div class="account-value" id="accountMobile">–</div>
-            </div>
-            <button
-              type="button"
-              id="resendVerifyBtn"
-              class="btn-light account-resend"
-              hidden
-            >
-              Resend verification email
-            </button>
-          </section>
-
-          <section
-            id="changePasswordCard"
-            class="account-panel"
-            role="tabpanel"
+          </div>
+          <div class="account-field" style="margin-bottom: var(--space-4);">
+            <span class="account-label" style="display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); margin-bottom: var(--space-1);">Mobile</span>
+            <div class="account-value" id="accountMobile" style="font-size: var(--font-size-base); color: var(--color-text);">–</div>
+          </div>
+          <button
+            type="button"
+            id="resendVerifyBtn"
+            class="btn btn-light account-resend"
             hidden
+            style="margin-top: var(--space-4);"
           >
-            <form id="passwordForm" class="auth-form account-form">
-              <div id="pwError" class="error-msg" hidden></div>
-              <div id="pwSuccess" class="success-note" hidden></div>
-              <label>
-                Current password
-                <span class="password-input">
-                  <input
-                    type="password"
-                    id="currentPassword"
-                    placeholder="Current password"
-                    required
-                  />
-                </span>
-              </label>
-              <label>
-                New password
-                <span class="password-input">
-                  <input
-                    type="password"
-                    id="newPassword"
-                    placeholder="At least 8 characters"
-                    required
-                    minlength="8"
-                  />
-                </span>
-              </label>
-              <label>
-                Confirm new password
-                <span class="password-input">
-                  <input
-                    type="password"
-                    id="confirmNewPassword"
-                    placeholder="Type it again"
-                    required
-                    minlength="8"
-                  />
-                </span>
-              </label>
-              <button type="submit" id="pwBtn">Change password</button>
-            </form>
-          </section>
+            Resend verification email
+          </button>
+        </section>
 
-          <div id="googleNotice" class="account-panel" hidden>
-            <h2>Password managed by Google</h2>
-            <p>
-              You signed in with Google, so your password is managed by your
-              Google account. Change your password in your Google account
-              settings.
-            </p>
-          </div>
+        <section
+          id="changePasswordCard"
+          class="account-panel"
+          role="tabpanel"
+          hidden
+        >
+          <form id="passwordForm" class="auth-form" style="gap: var(--space-3);">
+            <div id="pwError" class="error-msg" hidden></div>
+            <div id="pwSuccess" class="success-note" hidden></div>
+            <label>
+              Current password
+              <span class="password-input">
+                <input
+                  type="password"
+                  id="currentPassword"
+                  placeholder="Current password"
+                  required
+                />
+              </span>
+            </label>
+            <label>
+              New password
+              <span class="password-input">
+                <input
+                  type="password"
+                  id="newPassword"
+                  placeholder="At least 8 characters"
+                  required
+                  minlength="8"
+                />
+              </span>
+            </label>
+            <label>
+              Confirm new password
+              <span class="password-input">
+                <input
+                  type="password"
+                  id="confirmNewPassword"
+                  placeholder="Type it again"
+                  required
+                  minlength="8"
+                />
+              </span>
+            </label>
+            <button type="submit" id="pwBtn" class="btn btn-dark" style="width: 100%; padding: var(--space-3);">Change password</button>
+          </form>
+        </section>
+
+        <div id="googleNotice" class="account-panel" hidden>
+          <h2 style="margin: 0 0 var(--space-2); font-size: var(--font-size-xl); color: var(--color-primary);">Password managed by Google</h2>
+          <p style="color: var(--color-text-muted); margin: 0;">
+            You signed in with Google, so your password is managed by your
+            Google account. Change your password in your Google account
+            settings.
+          </p>
         </div>
       </div>
-    </main>
+    </div>
+  </main>
 
-    <footer class="site-footer">
-      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
-    </footer>
+  <footer class="site-footer">
+    <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+  </footer>
 
-    <script src="common.js"></script>
-    <script type="module" src="auth.js"></script>
-    <script type="module" src="components/header.js"></script>
-    <script type="module" src="account.js"></script>
-    <script>
-      // Pill tab switching for the account card
-      (function () {
-        var tabs = document.querySelectorAll(".account-tab");
-        tabs.forEach(function (tab) {
-          tab.addEventListener("click", function () {
-            tabs.forEach(function (t) {
-              t.classList.remove("is-active");
-              t.setAttribute("aria-selected", "false");
-            });
-            tab.classList.add("is-active");
-            tab.setAttribute("aria-selected", "true");
-
-            document
-              .querySelectorAll(".account-panel")
-              .forEach(function (panel) {
-                panel.hidden = true;
-              });
-            var target = document.getElementById(tab.dataset.target);
-            if (target) target.hidden = false;
+  <script src="common.js"></script>
+  <script type="module" src="auth.js"></script>
+  <script type="module" src="components/header.js"></script>
+  <script type="module" src="account.js"></script>
+  <script>
+    // Pill tab switching for the account card
+    (function () {
+      var tabs = document.querySelectorAll(".account-tab");
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          tabs.forEach(function (t) {
+            t.classList.remove("is-active");
+            t.setAttribute("aria-selected", "false");
+            t.style.background = "";
+            t.style.color = "";
           });
+          tab.classList.add("is-active");
+          tab.setAttribute("aria-selected", "true");
+          tab.style.background = "var(--color-primary-light)";
+          tab.style.color = "var(--color-primary)";
+
+          document
+            .querySelectorAll(".account-panel")
+            .forEach(function (panel) {
+              panel.hidden = true;
+            });
+          var target = document.getElementById(tab.dataset.target);
+          if (target) target.hidden = false;
         });
-      })();
-    </script>
-  </body>
+      });
+    })();
+  </script>
+</body>
 </html>

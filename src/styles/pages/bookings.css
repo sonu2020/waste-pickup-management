@@ -1,5 +1,57 @@
 .bookings-page {
-  padding: var(--space-6) var(--space-4);
+  background: #eaf4e6;
+  overflow-x: clip;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 75vh;
+  padding: 50px 20px;
+}
+
+.bookings-page .auth-wrap {
+  grid-template-columns: 45% minmax(0, 1fr);
+  max-width: 1120px;
+  height: auto;
+  min-height: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.bookings-page .auth-welcome {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(255, 255, 255, 0.45) 40%,
+      rgba(255, 255, 255, 0) 70%
+    )
+    0 0 / 100% 100% no-repeat,
+    url("images/bookingbg.jpg") center / cover no-repeat;
+  color: #1c3518;
+}
+
+.bookings-page .auth-welcome h2,
+.bookings-page .auth-welcome p,
+.bookings-page .auth-welcome li {
+  color: #1c3518;
+}
+
+.bookings-page .auth-card {
+  background: #ffffff;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: 28px;
+}
+
+.bookings-page .auth-card > h2 {
+  color: #1c3518;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .empty-card {
@@ -10,4 +62,19 @@
 
 .empty-card p {
   margin: var(--space-1) 0;
+}
+
+@media (max-width: 700px) {
+  .bookings-page {
+    padding: 35px 14px;
+    min-height: 0;
+  }
+  .bookings-page .auth-wrap {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .bookings-page .auth-card {
+    max-height: none;
+    overflow: visible;
+  }
 }

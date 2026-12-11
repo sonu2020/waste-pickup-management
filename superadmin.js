@@ -15,6 +15,7 @@ const state = {
     admins: 1,
     pickups: 1,
   },
+
   filters: {
     users: { search: "", status: "" },
     workers: { search: "", status: "" },
@@ -157,33 +158,45 @@ async function apiGet(path, params = {}) {
       throw new Error("Unable to connect to server");
     }
     if (e.status === 401 || e.status === 403) {
-      throw new Error("AUTH_REQUIRED: " + (e.message || "Super Admin access required"));
+      throw new Error(
+        "AUTH_REQUIRED: " + (e.message || "Super Admin access required"),
+      );
     }
     throw e;
   }
 }
 async function apiPost(path, body) {
   try {
-    return await api.request(path, { method: "POST", body: JSON.stringify(body) });
+    return await api.request(path, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
   } catch (e) {
     if (e instanceof TypeError && e.message.includes("fetch")) {
       throw new Error("Unable to connect to server");
     }
     if (e.status === 401 || e.status === 403) {
-      throw new Error("AUTH_REQUIRED: " + (e.message || "Super Admin access required"));
+      throw new Error(
+        "AUTH_REQUIRED: " + (e.message || "Super Admin access required"),
+      );
     }
     throw e;
   }
 }
 async function apiPatch(path, body) {
   try {
-    return await api.request(path, { method: "PATCH", body: JSON.stringify(body) });
+    return await api.request(path, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
   } catch (e) {
     if (e instanceof TypeError && e.message.includes("fetch")) {
       throw new Error("Unable to connect to server");
     }
     if (e.status === 401 || e.status === 403) {
-      throw new Error("AUTH_REQUIRED: " + (e.message || "Super Admin access required"));
+      throw new Error(
+        "AUTH_REQUIRED: " + (e.message || "Super Admin access required"),
+      );
     }
     throw e;
   }
@@ -196,7 +209,9 @@ async function apiDel(path) {
       throw new Error("Unable to connect to server");
     }
     if (e.status === 401 || e.status === 403) {
-      throw new Error("AUTH_REQUIRED: " + (e.message || "Super Admin access required"));
+      throw new Error(
+        "AUTH_REQUIRED: " + (e.message || "Super Admin access required"),
+      );
     }
     throw e;
   }
@@ -213,12 +228,14 @@ async function requireSuperAdmin() {
     state.token = tok;
     state.user = usr;
     if (els.userBadge)
-      els.userBadge.textContent = usr && usr.name ? esc(usr.name) : "Super Admin";
+      els.userBadge.textContent =
+        usr && usr.name ? esc(usr.name) : "Super Admin";
   } else {
     // No valid superadmin session - use placeholder, API calls will show auth errors
     state.token = null;
     state.user = { role: "superadmin", name: "Super Admin" };
-    if (els.userBadge) els.userBadge.textContent = "Super Admin (Not Signed In)";
+    if (els.userBadge)
+      els.userBadge.textContent = "Super Admin (Not Signed In)";
   }
   return true;
 }

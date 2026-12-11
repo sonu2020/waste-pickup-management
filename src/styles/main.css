@@ -20,6 +20,7 @@
 @import "pages/register.css";
 @import "pages/dashboard.css";
 @import "pages/admin.css";
+@import "pages/superadmin.css";
 @import "pages/bookings.css";
 @import "pages/request.css";
 @import "pages/track.css";

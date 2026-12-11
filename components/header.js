@@ -5,121 +5,200 @@
 import { renderAuthBar } from "../auth.js";
 import { session } from "../api.js";
 
-const placeholder = document.getElementById("header-placeholder");
-const headerPath = "components/header.html";
+// ==================================================
+// CONFIGURATION
+// ==================================================
 
-// Stop if this page does not contain the header placeholder
+const HEADER_PATH = "components/header.html";
+
+const placeholder = document.getElementById("header-placeholder");
+
+// ==================================================
+// INITIALIZE HEADER
+// ==================================================
+
 if (!placeholder) {
-  console.warn("Header placeholder not found on this page.");
+  console.warn(
+    "Clean District Header: #header-placeholder not found on this page.",
+  );
 } else {
-  loadHeader();
+  initializeHeader();
 }
 
-// ---------- Load Header ----------
+// ==================================================
+// LOAD HEADER COMPONENT
+// ==================================================
 
-async function loadHeader() {
+async function initializeHeader() {
   try {
-    const response = await fetch(headerPath);
+    const response = await fetch(HEADER_PATH, {
+      cache: "no-cache",
+    });
 
     if (!response.ok) {
-      throw new Error(`Could not load header. Status: ${response.status}`);
+      throw new Error(`Header loading failed. HTTP Status: ${response.status}`);
     }
 
     const html = await response.text();
 
+    // Insert shared header HTML
     placeholder.innerHTML = html;
 
-    // Highlight the current page in the navigation
+    // Initialize all header functionality
     highlightCurrentPage();
-
-    // Activate mobile navigation
     setupMobileMenu();
 
-    // Display login/logout buttons
+    // Render desktop authentication
     await renderAuthBar();
 
-    // Show admin links only to administrators
-    const user = session.getUser();
-    const isAdmin = user && user.role === "admin";
+    // Apply role-based navigation
+    setupRoleNavigation();
 
-    syncAdminLinks(isAdmin);
-
-    // Show super admin link only to super admins
-    const isSuperAdmin = user && user.role === "superadmin";
-    placeholder.querySelectorAll(".superadmin-only").forEach((link) => {
-      link.hidden = !isSuperAdmin;
-    });
-
-    // Copy authentication controls into the mobile header
+    // Synchronize mobile authentication
     syncMobileAuthBar();
+
+    console.info("Clean District Header: Loaded successfully.");
   } catch (error) {
-    console.error("Header component error:", error);
+    console.error("Clean District Header Error:", error);
 
     placeholder.innerHTML = `
-      <p class="error-msg">
+      <div class="header-load-error" role="alert">
         Header could not be loaded. Please refresh the page.
-      </p>
+      </div>
     `;
   }
 }
 
-// ---------- Highlight Current Page ----------
+// ==================================================
+// CURRENT PAGE HIGHLIGHT
+// ==================================================
 
 function highlightCurrentPage() {
   const currentPath = window.location.pathname.split("/").pop() || "index.html";
 
-  const links = placeholder.querySelectorAll("#header-menu a, #mobile-menu a");
+  const navigationLinks = placeholder.querySelectorAll(
+    "#header-menu a, #mobile-menu a",
+  );
 
-  links.forEach((link) => {
+  navigationLinks.forEach((link) => {
     const href = link.getAttribute("href");
-    // Compare only the file name, ignoring ?query and #hash (e.g. index.html?home=1)
-    const linkPath = (href || "").split(/[?#]/)[0];
 
-    if (linkPath === currentPath) {
-      link.classList.add("active");
+    if (!href) return;
+
+    const linkPath = href.split(/[?#]/)[0];
+
+    const isCurrentPage = linkPath === currentPath;
+
+    link.classList.toggle("active", isCurrentPage);
+
+    if (isCurrentPage) {
       link.setAttribute("aria-current", "page");
     } else {
-      link.classList.remove("active");
       link.removeAttribute("aria-current");
     }
   });
 }
 
-// ---------- Admin Navigation ----------
+// ==================================================
+// ROLE-BASED NAVIGATION
+// ==================================================
 
-function syncAdminLinks(isAdmin) {
-  placeholder.querySelectorAll(".admin-only").forEach((link) => {
-    link.hidden = !isAdmin;
+function setupRoleNavigation() {
+  const user = session.getUser();
+
+  const role = String(user?.role || "").toLowerCase();
+
+  const isAdmin = role === "admin";
+  const isWorker = role === "worker";
+  const isSuperAdmin = role === "superadmin";
+
+  // Admin navigation
+  setRoleLinks(".admin-only", isAdmin);
+
+  // Worker navigation
+  setRoleLinks(".worker-only", isWorker);
+
+  // Super Admin navigation
+  setRoleLinks(".superadmin-only", isSuperAdmin);
+}
+
+function setRoleLinks(selector, visible) {
+  placeholder.querySelectorAll(selector).forEach((link) => {
+    link.hidden = !visible;
   });
 }
 
-// ---------- Mobile Menu ----------
+// ==================================================
+// MOBILE NAVIGATION
+// ==================================================
 
 function setupMobileMenu() {
   const toggle = placeholder.querySelector(".mobile-menu-toggle");
   const mobileMenu = placeholder.querySelector("#mobile-menu");
 
   if (!toggle || !mobileMenu) {
+    console.warn("Mobile navigation elements not found.");
     return;
   }
 
+  const menuIcon = toggle.querySelector(".menu-icon");
+
+  // Initial state
+  mobileMenu.classList.remove("open");
+  mobileMenu.hidden = true;
+
   toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-label", "Open navigation menu");
 
+  // Open / close mobile menu
   toggle.addEventListener("click", () => {
-    const isOpen = mobileMenu.classList.toggle("open");
+    const isOpen = toggle.getAttribute("aria-expanded") === "true";
 
-    toggle.setAttribute("aria-expanded", String(isOpen));
+    setMobileMenuState(!isOpen);
   });
 
+  // Close menu after selecting a navigation link
   mobileMenu.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
-      mobileMenu.classList.remove("open");
-      toggle.setAttribute("aria-expanded", "false");
+      setMobileMenuState(false);
     });
   });
+
+  // Close menu when Escape is pressed
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setMobileMenuState(false);
+    }
+  });
+
+  // Close menu when switching to desktop layout
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900) {
+      setMobileMenuState(false);
+    }
+  });
+
+  function setMobileMenuState(isOpen) {
+    mobileMenu.hidden = !isOpen;
+
+    mobileMenu.classList.toggle("open", isOpen);
+
+    toggle.setAttribute("aria-expanded", String(isOpen));
+
+    toggle.setAttribute(
+      "aria-label",
+      isOpen ? "Close navigation menu" : "Open navigation menu",
+    );
+
+    if (menuIcon) {
+      menuIcon.textContent = isOpen ? "✕" : "☰";
+    }
+  }
 }
 
-// ---------- Mobile Authentication ----------
+// ==================================================
+// MOBILE AUTHENTICATION
+// ==================================================
 
 function syncMobileAuthBar() {
   const desktopBar = placeholder.querySelector("#authBar");
@@ -129,11 +208,25 @@ function syncMobileAuthBar() {
     return;
   }
 
-  // Copy the rendered authentication controls
-  mobileBar.innerHTML = desktopBar.innerHTML;
+  // Remove previous mobile authentication content
+  mobileBar.replaceChildren();
 
-  // Avoid duplicate HTML IDs
-  mobileBar.querySelectorAll("[id]").forEach((element) => {
+  // Clone rendered authentication controls
+  const clonedContent = desktopBar.cloneNode(true);
+
+  // Remove duplicate IDs from cloned elements
+  clonedContent.querySelectorAll("[id]").forEach((element) => {
     element.removeAttribute("id");
   });
+
+  clonedContent.removeAttribute("id");
+
+  // Insert authentication controls into mobile navigation
+  while (clonedContent.firstChild) {
+    mobileBar.appendChild(clonedContent.firstChild);
+  }
 }
+
+// ==================================================
+// END OF SHARED HEADER COMPONENT
+// ==================================================

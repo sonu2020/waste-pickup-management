@@ -177,7 +177,7 @@
   padding: var(--space-2) 0;
 }
 
-@media (max-width: var(--breakpoint-lg)) {
+@media (max-width: 900px) {
   .menu {
     display: none;
   }

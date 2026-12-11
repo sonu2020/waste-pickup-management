@@ -21,7 +21,7 @@
   gap: var(--space-4);
 }
 
-@media (max-width: var(--breakpoint-sm)) {
+@media (max-width: 600px) {
   .row {
     grid-template-columns: 1fr;
   }
@@ -32,7 +32,7 @@
   }
 }
 
-@media (min-width: var(--breakpoint-sm)) and (max-width: var(--breakpoint-lg)) {
+@media (min-width: 600px) and (max-width: 900px) {
   .grid-3 {
     grid-template-columns: repeat(2, 1fr);
   }

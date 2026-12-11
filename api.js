@@ -5,6 +5,41 @@ const API_BASE =
   (typeof localStorage !== "undefined" && localStorage.getItem("apiBase")) ||
   "http://localhost:3000";
 
+// Check if we're running on localhost for development bypass
+const isLocalhost = typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
+// Auto-create dev session for worker dashboard on localhost
+async function ensureDevSession() {
+  if (!isLocalhost) return;
+  try {
+    const token = localStorage.getItem("sessionToken");
+    const user = JSON.parse(localStorage.getItem("sessionUser") || "null");
+    if (token && user && user.role === "collector") return; // Already have valid session
+    
+    // Try to login with the test worker credentials
+    const res = await fetch(API_BASE + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "worker@test.com", password: "worker123" })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token && data.user) {
+        localStorage.setItem("sessionToken", data.token);
+        localStorage.setItem("sessionUser", JSON.stringify(data.user));
+      }
+    }
+  } catch (e) {
+    console.warn("Dev session auto-login failed:", e.message);
+  }
+}
+
+// Run immediately on load
+if (typeof window !== "undefined") {
+  ensureDevSession();
+}
+
 async function request(path, options) {
   options = options || {};
   const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});

@@ -6,7 +6,7 @@ import express from "express";
 import cors from "cors";
 import nodemailer from "nodemailer";
 import db from "./db.js";
-import { requireAuth, requireAuthOrDevBypass, createSession, deleteSession, requireSuperAdmin } from "./auth.js";
+import { requireAuth, requireAuthOrDevBypass, requireWorkerAuthOrDevBypass, createSession, deleteSession, requireSuperAdmin } from "./auth.js";
 
 const app = express();
 app.set("trust proxy", true);
@@ -1990,6 +1990,353 @@ app.patch("/api/superadmin/profile", requireAuthOrDevBypass, requireSuperAdmin, 
     res.json({ ok: true, user });
   } catch (e) {
     console.error("Update profile failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ---------- Worker API ----------
+
+// Helper to get collector ID for a user
+function getCollectorIdForUser(user) {
+  // Try to find collector by email first
+  const collector = db.prepare("SELECT id FROM collectors WHERE email = ?").get(user.email);
+  if (collector) return String(collector.id);
+  // Fallback: try by user_id if column exists
+  const collectorByUserId = db.prepare("SELECT id FROM collectors WHERE user_id = ?").get(user.id);
+  if (collectorByUserId) return String(collectorByUserId.id);
+  return null;
+}
+
+// Worker stats endpoint
+app.get("/api/worker/stats", requireWorkerAuthOrDevBypass, function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    if (!collectorId) {
+      return res.json({
+        totalAssigned: 0,
+        todaysPickups: 0,
+        pending: 0,
+        scheduled: 0,
+        inProgress: 0,
+        completedToday: 0,
+        unableToCollect: 0,
+      });
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+
+    const totalAssigned = db
+      .prepare("SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ?")
+      .get(collectorId).c;
+
+    const todaysPickups = db
+      .prepare(
+        "SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ? AND (pickup_date = ? OR date = ?)"
+      )
+      .get(collectorId, today, today).c;
+
+    const pending = db
+      .prepare("SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ? AND status = 'pending'")
+      .get(collectorId).c;
+
+    const scheduled = db
+      .prepare("SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ? AND status = 'scheduled'")
+      .get(collectorId).c;
+
+    const inProgress = db
+      .prepare(
+        "SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ? AND status IN ('in_progress', 'en_route', 'arrived', 'collecting')"
+      )
+      .get(collectorId).c;
+
+    const completedToday = db
+      .prepare(
+        "SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ? AND status IN ('completed', 'collected') AND (pickup_date = ? OR date = ?)"
+      )
+      .get(collectorId, today, today).c;
+
+    const unableToCollect = db
+      .prepare("SELECT COUNT(*) AS c FROM pickups WHERE assigned_collector_id = ? AND status = 'unable_to_collect'")
+      .get(collectorId).c;
+
+    res.json({
+      totalAssigned,
+      todaysPickups,
+      pending,
+      scheduled,
+      inProgress,
+      completedToday,
+      unableToCollect,
+    });
+  } catch (e) {
+    console.error("Worker stats failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Worker pickups endpoint (with pagination and filters)
+app.get("/api/worker/pickups", requireWorkerAuthOrDevBypass, function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    if (!collectorId) {
+      return res.json({ pickups: [], total: 0, page: 1, limit: 10, pages: 0 });
+    }
+
+    const { status, search, page = 1, limit = 10 } = req.query || {};
+    const p = Math.max(1, parseInt(page, 10));
+    const l = Math.max(1, Math.min(100, parseInt(limit, 10)));
+    const offset = (p - 1) * l;
+
+    let where = "assigned_collector_id = ?";
+    const params = [collectorId];
+
+    if (status) {
+      where += " AND status = ?";
+      params.push(status);
+    }
+    if (search) {
+      where += " AND (id LIKE ? OR name LIKE ? OR phone LIKE ?)";
+      const s = "%" + search + "%";
+      params.push(s, s, s);
+    }
+
+    const countRow = db.prepare("SELECT COUNT(*) AS c FROM pickups WHERE " + where).get(...params);
+    const total = countRow.c;
+
+    const pickups = db
+      .prepare(
+        "SELECT * FROM pickups WHERE " +
+          where +
+          " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+      )
+      .all(...params, l, offset);
+
+    res.json({ pickups, total, page: p, limit: l, pages: Math.ceil(total / l) });
+  } catch (e) {
+    console.error("Worker pickups failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Worker history endpoint (completed, collected, unable_to_collect, cancelled)
+app.get("/api/worker/history", requireWorkerAuthOrDevBypass, function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    if (!collectorId) {
+      return res.json({ pickups: [], total: 0, page: 1, limit: 10, pages: 0 });
+    }
+
+    const { status, date, page = 1, limit = 10 } = req.query || {};
+    const p = Math.max(1, parseInt(page, 10));
+    const l = Math.max(1, Math.min(100, parseInt(limit, 10)));
+    const offset = (p - 1) * l;
+
+    let where = "assigned_collector_id = ? AND status IN ('completed', 'collected', 'unable_to_collect', 'cancelled')";
+    const params = [collectorId];
+
+    if (status) {
+      where += " AND status = ?";
+      params.push(status);
+    }
+    if (date) {
+      where += " AND (pickup_date = ? OR date = ?)";
+      params.push(date, date);
+    }
+
+    const countRow = db.prepare("SELECT COUNT(*) AS c FROM pickups WHERE " + where).get(...params);
+    const total = countRow.c;
+
+    const pickups = db
+      .prepare(
+        "SELECT * FROM pickups WHERE " +
+          where +
+          " ORDER BY updated_at DESC LIMIT ? OFFSET ?",
+      )
+      .all(...params, l, offset);
+
+    res.json({ pickups, total, page: p, limit: l, pages: Math.ceil(total / l) });
+  } catch (e) {
+    console.error("Worker history failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Worker profile endpoint
+app.get("/api/worker/profile", requireWorkerAuthOrDevBypass, function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    let worker = null;
+    if (collectorId) {
+      worker = db.prepare("SELECT * FROM collectors WHERE id = ?").get(collectorId);
+    }
+    if (!worker) {
+      // If no collector record, return user info with defaults
+      return res.json({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        district: user.district,
+        vehicle_number: "",
+        availability: "available",
+        is_active: user.is_active,
+        created_at: user.created_at,
+      });
+    }
+    res.json(worker);
+  } catch (e) {
+    console.error("Worker profile failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Update worker profile (availability, vehicle, etc.)
+app.patch("/api/worker/profile", requireWorkerAuthOrDevBypass, async function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    if (!collectorId) {
+      return res.status(404).json({ error: "Worker profile not found" });
+    }
+
+    const worker = db.prepare("SELECT * FROM collectors WHERE id = ?").get(collectorId);
+    if (!worker) {
+      return res.status(404).json({ error: "Worker profile not found" });
+    }
+
+    const allowed = ["name", "phone", "vehicle_number", "availability"];
+    const updates = {};
+    for (const field of allowed) {
+      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: "No fields to update" });
+    }
+    updates.updated_at = new Date().toISOString();
+
+    const setClause = Object.keys(updates).map((f) => f + " = ?").join(", ");
+    const values = Object.values(updates);
+    values.push(collectorId);
+    db.prepare("UPDATE collectors SET " + setClause + " WHERE id = ?").run(...values);
+
+    const updated = db.prepare("SELECT * FROM collectors WHERE id = ?").get(collectorId);
+    res.json({ ok: true, worker: updated });
+  } catch (e) {
+    console.error("Update worker profile failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Update worker availability only
+app.patch("/api/worker/availability", requireWorkerAuthOrDevBypass, function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    if (!collectorId) {
+      return res.status(404).json({ error: "Worker profile not found" });
+    }
+
+    const { availability } = req.body || {};
+    if (!availability || !["available", "busy", "offline"].includes(availability)) {
+      return res.status(400).json({ error: "Invalid availability value" });
+    }
+
+    const worker = db.prepare("SELECT * FROM collectors WHERE id = ?").get(collectorId);
+    if (!worker) {
+      return res.status(404).json({ error: "Worker profile not found" });
+    }
+
+    db.prepare("UPDATE collectors SET availability = ?, updated_at = ? WHERE id = ?").run(
+      availability,
+      new Date().toISOString(),
+      collectorId
+    );
+
+    const updated = db.prepare("SELECT * FROM collectors WHERE id = ?").get(collectorId);
+    res.json({ ok: true, worker: updated });
+  } catch (e) {
+    console.error("Update availability failed:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Worker pickup status update endpoint
+app.patch("/api/worker/pickups/:id", requireWorkerAuthOrDevBypass, async function (req, res) {
+  try {
+    const user = req.user;
+    if (!isCollector(user)) {
+      return res.status(403).json({ error: "Worker access required" });
+    }
+
+    const collectorId = getCollectorIdForUser(user);
+    if (!collectorId) {
+      return res.status(404).json({ error: "Worker profile not found" });
+    }
+
+    const pickupId = req.params.id;
+    const { status, remarks } = req.body || {};
+
+    if (!status) {
+      return res.status(400).json({ error: "Status is required" });
+    }
+
+    const validStatuses = [
+      "pending", "approved", "scheduled", "in_progress", "en_route",
+      "arrived", "collecting", "collected", "completed", "cancelled",
+      "rejected", "unable_to_collect"
+    ];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: "Invalid status value" });
+    }
+
+    // Verify this pickup is assigned to this worker
+    const pickup = db.prepare("SELECT * FROM pickups WHERE id = ? AND assigned_collector_id = ?").get(pickupId, collectorId);
+    if (!pickup) {
+      return res.status(404).json({ error: "Pickup not found or not assigned to you" });
+    }
+
+    const previousStatus = pickup.status;
+    const now = new Date().toISOString();
+
+    // Update pickup status
+    db.prepare("UPDATE pickups SET status = ?, updated_at = ? WHERE id = ?").run(status, now, pickupId);
+
+    // Add to status history (include all NOT NULL columns)
+    db.prepare(
+      "INSERT INTO status_history (pickup_id, request_id, status, previous_status, new_status, updated_by, remarks, updated_at, changed_at, changed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).run(pickupId, pickupId, status, previousStatus, status, user.name || "Worker", remarks || "", now, now, user.name || "Worker");
+
+    res.json({ ok: true, pickup: { ...pickup, status, updated_at: now } });
+  } catch (e) {
+    console.error("Worker pickup update failed:", e.message);
     res.status(500).json({ error: e.message });
   }
 });

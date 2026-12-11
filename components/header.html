@@ -1,9 +1,11 @@
 <header class="site-header">
   <div class="header-inner">
     <!-- Logo -->
-    <a href="index.html" class="logo">
-      <span class="logo-icon"><img src="images/logo.jpg" alt="Clean District Logo" /></span>
-      <span>CLEAN DISTRICT</span>
+    <a href="index.html" class="logo" aria-label="Clean District Home">
+      <span class="logo-icon">
+        <img src="images/logo.jpg" alt="Clean District Logo" />
+      </span>
+      <span class="logo-text">CLEAN DISTRICT</span>
     </a>
 
     <!-- Desktop Navigation -->
@@ -12,39 +14,57 @@
       <a href="request.html">Book Pickup</a>
       <a href="track.html">Track Pickup</a>
       <a href="bookings.html">My Bookings</a>
-      <a href="admin.html" class="admin-only" hidden>Admin Dashboard</a>
-      <a href="worker.html" class="worker-only" hidden>Worker Dashboard</a>
-      <a href="superadmin.html" class="superadmin-only" hidden>Super Admin</a>
+
+      <!-- Role-specific navigation -->
+      <a href="admin.html" class="admin-only" hidden> Admin Dashboard </a>
+
+      <a href="worker.html" class="worker-only" hidden> Worker Dashboard </a>
+
+      <a href="superadmin.html" class="superadmin-only" hidden> Super Admin </a>
     </nav>
 
     <!-- Desktop Authentication -->
     <div class="header-btn">
-      <div id="authBar"></div>
+      <div id="authBar" class="auth-bar"></div>
     </div>
 
-    <!-- Mobile Menu Button -->
+    <!-- Mobile Menu Toggle -->
     <button
       type="button"
       class="mobile-menu-toggle"
+      id="mobile-menu-toggle"
       aria-label="Open navigation menu"
       aria-controls="mobile-menu"
       aria-expanded="false"
     >
-      ☰
+      <span class="menu-icon" aria-hidden="true">☰</span>
     </button>
   </div>
 
   <!-- Mobile Navigation -->
-  <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation">
-    <a href="index.html">Home</a>
-    <a href="request.html">Book Pickup</a>
-    <a href="track.html">Track Pickup</a>
-    <a href="bookings.html">My Bookings</a>
-    <a href="admin.html" class="admin-only" hidden>Admin Dashboard</a>
-    <a href="worker.html" class="worker-only" hidden>Worker Dashboard</a>
-    <a href="superadmin.html" class="superadmin-only" hidden>Super Admin</a>
+  <nav
+    class="mobile-menu"
+    id="mobile-menu"
+    aria-label="Mobile navigation"
+    hidden
+  >
+    <div class="mobile-menu-links">
+      <a href="index.html">Home</a>
+      <a href="request.html">Book Pickup</a>
+      <a href="track.html">Track Pickup</a>
+      <a href="bookings.html">My Bookings</a>
+
+      <!-- Role-specific navigation -->
+      <a href="admin.html" class="admin-only" hidden> Admin Dashboard </a>
+
+      <a href="worker.html" class="worker-only" hidden> Worker Dashboard </a>
+
+      <a href="superadmin.html" class="superadmin-only" hidden> Super Admin </a>
+    </div>
 
     <!-- Mobile Authentication -->
-    <div id="mobile-authBar"></div>
+    <div class="mobile-auth">
+      <div id="mobile-authBar"></div>
+    </div>
   </nav>
 </header>

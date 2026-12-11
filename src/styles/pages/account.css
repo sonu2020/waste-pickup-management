@@ -43,7 +43,7 @@
   min-width: 140px;
 }
 
-@media (max-width: var(--breakpoint-sm)) {
+@media (max-width: 600px) {
   .account-card {
     padding: var(--space-4);
     margin: 0 var(--space-3);

@@ -85,6 +85,35 @@ export async function requireAuthOrDevBypass(req, res, next) {
   return requireAuth(req, res, next);
 }
 
+// Get a default collector user for local development bypass
+function getLocalDevCollectorUser() {
+  const user = db
+    .prepare(
+      "SELECT u.id, u.email, u.name, u.phone, u.role, u.address, u.district, u.is_active, u.created_at FROM users u JOIN collectors c ON c.email = u.email WHERE u.role = 'collector' AND u.is_active = 1 AND c.is_active = 1 LIMIT 1",
+    )
+    .get();
+  return user || { id: 1, email: "worker@test.com", name: "Test Worker", role: "collector", is_active: 1 };
+}
+
+// Check if local development bypass should be enabled for worker routes
+function isLocalDevWorkerBypassEnabled(req) {
+  const isDevelopment = process.env.NODE_ENV === "development";
+  const bypassEnabled = process.env.WORKER_LOCAL_BYPASS === "true";
+  const isLoopback = req.ip === "127.0.0.1" || req.ip === "::1" || req.ip === "::ffff:127.0.0.1";
+  return isDevelopment && bypassEnabled && isLoopback;
+}
+
+// Express middleware: conditionally requires auth for worker/collector routes
+// In local development with WORKER_LOCAL_BYPASS=true, skips auth for loopback connections
+export async function requireWorkerAuthOrDevBypass(req, res, next) {
+  if (isLocalDevWorkerBypassEnabled(req)) {
+    const user = getLocalDevCollectorUser();
+    req.user = { ...user, isLocalDev: true };
+    return next();
+  }
+  return requireAuth(req, res, next);
+}
+
 // Express middleware: requires the caller to be a Super Admin
 // In local development with SUPERADMIN_LOCAL_BYPASS=true, allows access from loopback without auth
 export function requireSuperAdmin(req, res, next) {

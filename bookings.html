@@ -1,124 +1,55 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Bookings - Clean Calicut</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="style.css" />
-    <style>
-      /* Force the split-card layout on My Bookings (page-scoped, loaded last) */
-      body:has(.bookings-page) {
-        background: #eaf4e6;
-        overflow-x: clip;
-      }
-      .bookings-page {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 75vh;
-        padding: 50px 20px;
-      }
-      .bookings-page .auth-wrap {
-        grid-template-columns: 45% minmax(0, 1fr);
-        max-width: 1120px;
-        height: auto;
-        min-height: 0;
-        border-radius: 24px;
-        overflow: hidden;
-        box-shadow: var(--shadow-lg);
-      }
-      .bookings-page .auth-welcome {
-        background:
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.88) 0%,
-            rgba(255, 255, 255, 0.45) 40%,
-            rgba(255, 255, 255, 0) 70%
-          )
-          0 0 / 100% 100% no-repeat,
-          url("images/bookingbg.jpg") center / cover no-repeat;
-        color: #1c3518;
-      }
-      .bookings-page .auth-welcome h2,
-      .bookings-page .auth-welcome p,
-      .bookings-page .auth-welcome li {
-        color: #1c3518;
-      }
-      .bookings-card {
-        background: #ffffff;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        max-width: none;
-        max-height: none;
-        overflow: visible;
-        padding: 28px;
-      }
-      .bookings-card > h2 {
-        color: #1c3518;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-      }
-      @media (max-width: 700px) {
-        .bookings-page {
-          padding: 35px 14px;
-          min-height: 0;
-        }
-        .bookings-page .auth-wrap {
-          grid-template-columns: 1fr;
-          min-height: 0;
-        }
-        .bookings-card {
-          max-height: none;
-          overflow: visible;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <!-- TOP BAR (shared header component) -->
-    <div id="header-placeholder"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Bookings - Clean Calicut</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP BAR (shared header component) -->
+  <div id="header-placeholder"></div>
 
-    <main class="signin-page bookings-page">
-      <div class="auth-wrap">
-        <div class="auth-welcome">
-          <p class="eyebrow">MY BOOKINGS</p>
-          <h2>Your Bookings</h2>
-          <p>Manage and track your scheduled waste pickups.</p>
-          <ul class="benefits">
-            <li><span class="check">✓</span> Live pickup status</li>
-            <li><span class="check">✓</span> Easy cancellation</li>
-            <li><span class="check">✓</span> Complete booking history</li>
-          </ul>
-        </div>
-        <div class="signin-card bookings-card">
-          <h2>Your Bookings</h2>
-
-          <div id="empty" hidden>
-            <div class="card-box empty">
-              <p>You have no bookings yet.</p>
-              <p><a href="request.html" class="btn-dark">Book a pickup</a></p>
-            </div>
-          </div>
-
-          <div id="list"></div>
-        </div>
+  <main class="bookings-page">
+    <div class="auth-wrap">
+      <div class="auth-welcome">
+        <p class="eyebrow">MY BOOKINGS</p>
+        <h2>Your Bookings</h2>
+        <p>Manage and track your scheduled waste pickups.</p>
+        <ul class="benefits">
+          <li><span class="check">✓</span> Live pickup status</li>
+          <li><span class="check">✓</span> Easy cancellation</li>
+          <li><span class="check">✓</span> Complete booking history</li>
+        </ul>
       </div>
-    </main>
+      <div class="auth-card bookings-card">
+        <h2>Your Bookings</h2>
 
-    <footer class="site-footer">
-      <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
-    </footer>
+        <div id="empty" hidden>
+          <div class="card-box empty">
+            <p>You have no bookings yet.</p>
+            <p><a href="request.html" class="btn btn-dark">Book a pickup</a></p>
+          </div>
+        </div>
 
-    <script src="common.js"></script>
-    <script type="module" src="api.js"></script>
-    <script type="module" src="bookings.js"></script>
-    <script type="module" src="auth.js"></script>
-    <script type="module" src="components/header.js"></script>
-  </body>
+        <div id="list"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 Clean Calicut Waste Pickup. All rights reserved.</p>
+  </footer>
+
+  <script src="common.js"></script>
+  <script type="module" src="api.js"></script>
+  <script type="module" src="bookings.js"></script>
+  <script type="module" src="auth.js"></script>
+  <script type="module" src="components/header.js"></script>
+</body>
 </html>

@@ -28,38 +28,73 @@
 
   /* ---------- Typography ---------- */
   --font-family: "DM Sans", Arial, sans-serif;
+  --font-family-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  /* Font Sizes - responsive scale */
   --font-size-root: 16px;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 1.875rem;
-  --font-size-4xl: 2.25rem;
-  --font-size-5xl: 3rem;
-  --font-size-6xl: 4rem;
-  --line-height-tight: 1.05;
+  --font-size-2xs: 0.625rem;   /* 10px */
+  --font-size-xs: 0.75rem;     /* 12px */
+  --font-size-sm: 0.875rem;    /* 14px */
+  --font-size-base: 1rem;      /* 16px */
+  --font-size-lg: 1.125rem;    /* 18px */
+  --font-size-xl: 1.25rem;     /* 20px */
+  --font-size-2xl: 1.5rem;     /* 24px */
+  --font-size-3xl: 1.875rem;   /* 30px */
+  --font-size-4xl: 2.25rem;    /* 36px */
+  --font-size-5xl: 3rem;       /* 48px */
+  --font-size-6xl: 4rem;       /* 64px */
+
+  /* KPI specific */
+  --font-size-kpi: clamp(2rem, 3vw, 2.5rem); /* 32-40px */
+
+  /* Line Heights */
+  --line-height-tight: 1.1;
+  --line-height-snug: 1.25;
   --line-height-normal: 1.5;
+  --line-height-relaxed: 1.6;
+  --line-height-loose: 1.75;
+
+  /* Font Weights */
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
-  /* ---------- Spacing ---------- */
-  --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
+  /* Letter Spacing */
+  --letter-spacing-tighter: -0.8px;
+  --letter-spacing-tight: -0.4px;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.2px;
+  --letter-spacing-wider: 0.5px;
+  --letter-spacing-widest: 3px;
 
-  /* ---------- Border Radius ---------- */
+  /* Spacing Scale */
+  --space-0: 0;
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-7: 1.75rem;   /* 28px */
+  --space-8: 2rem;      /* 32px */
+  --space-9: 2.25rem;   /* 36px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+
+  /* Component Spacing Tokens */
+  --content-padding-x: var(--space-8);      /* 32px desktop */
+  --content-padding-y: var(--space-7);      /* 28px desktop */
+  --content-gap: var(--space-7);            /* 28px between sections */
+  --card-padding: var(--space-6);           /* 24px card internal */
+  --card-padding-sm: var(--space-5);        /* 20px small cards */
+  --kpi-gap: var(--space-5);                /* 20px KPI cards */
+  --section-gap: var(--space-7);            /* 28px sections */
+  --page-title-gap: var(--space-2);         /* 8px below page title */
+  --description-gap: var(--space-7);        /* 28px below description */
+
+  /* Border Radius */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -68,24 +103,42 @@
   --radius-3xl: 24px;
   --radius-full: 9999px;
 
-  /* ---------- Shadows ---------- */
+  /* Shadows */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 20px rgba(59, 90, 47, 0.3);
   --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.1);
 
-  /* ---------- Container ---------- */
+  /* Container */
   --container-max-width: 1100px;
   --container-max-width-narrow: 700px;
   --container-max-width-wide: 900px;
+  --content-max-width: 1400px;
 
-  /* ---------- Breakpoints ---------- */
+  /* Breakpoints */
   --breakpoint-sm: 600px;
   --breakpoint-md: 700px;
   --breakpoint-lg: 900px;
   --breakpoint-xl: 1200px;
 
-  /* ---------- Transitions ---------- */
+  /* Transitions */
   --transition-fast: 0.2s ease;
   --transition-base: 0.3s ease;
+
+  /* Input Heights */
+  --input-height-sm: 36px;
+  --input-height: 44px;
+  --input-height-lg: 52px;
+
+  /* Button Heights */
+  --btn-height-sm: 32px;
+  --btn-height: 40px;
+  --btn-height-lg: 48px;
+
+  /* Icon Sizes */
+  --icon-size-xs: 14px;
+  --icon-size-sm: 16px;
+  --icon-size: 20px;
+  --icon-size-lg: 24px;
+  --icon-size-xl: 32px;
 }
