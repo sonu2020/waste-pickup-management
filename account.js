@@ -1,146 +1,335 @@
-// account.js — Logged-in account page for Clean Calicut
-// Shows the user's profile and lets them change their password.
+// account.js — My Account page for Clean Calicut
+// The profile is loaded from the backend session (GET /api/auth/me) and saved
+// through PATCH /api/users/:id. Nothing is shown from localStorage alone.
 import { api, session } from "./api.js";
-import {
-  setButtonLoading,
-  showError,
-  hideError,
-  escapeHtml,
-  signOutApp,
-} from "./auth.js";
+import { fetchVerifiedUser, dashboardForRole, signOutApp } from "./auth.js";
 
-const nameEl = document.getElementById("accountName");
-const emailEl = document.getElementById("accountEmail");
-const mobileEl = document.getElementById("accountMobile");
-const changeCard = document.getElementById("changePasswordCard");
-const googleCard = document.getElementById("googleNotice");
-const form = document.getElementById("passwordForm");
-const pwError = document.getElementById("pwError");
-const pwSuccess = document.getElementById("pwSuccess");
-const pwBtn = document.getElementById("pwBtn");
-const logoutBtn = document.getElementById("logoutBtn");
+const ROLE_LABELS = {
+  user: "Customer",
+  collector: "Field Worker",
+  admin: "Administrator",
+  superadmin: "Super Administrator",
+};
 
-async function loadProfile() {
-  const user = session.getUser();
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  main: $("acctMain"),
+  loading: $("acctLoading"),
+  loadError: $("acctLoadError"),
+  loadErrorText: $("acctLoadErrorText"),
+  retry: $("acctRetry"),
+  content: $("acctContent"),
+  // overview
+  avatar: $("acctAvatar"),
+  overviewName: $("acctOverviewName"),
+  roleBadge: $("acctRoleBadge"),
+  statusBadge: $("acctStatusBadge"),
+  overviewEmail: $("acctOverviewEmail"),
+  overviewPhone: $("acctOverviewPhone"),
+  // actions
+  editBtn: $("acctEditBtn"),
+  editInline: $("acctEditInline"),
+  passwordBtn: $("acctPasswordBtn"),
+  dashboardLink: $("acctDashboardLink"),
+  logoutBtn: $("acctLogoutBtn"),
+  // details
+  details: $("acctDetails"),
+  name: $("acctName"),
+  email: $("acctEmail"),
+  phone: $("acctPhone"),
+  created: $("acctCreated"),
+  role: $("acctRole"),
+  status: $("acctStatus"),
+  id: $("acctId"),
+  // profile form
+  profileForm: $("acctProfileForm"),
+  profileError: $("acctProfileError"),
+  profileSuccess: $("acctProfileSuccess"),
+  nameInput: $("acctNameInput"),
+  emailInput: $("acctEmailInput"),
+  phoneInput: $("acctPhoneInput"),
+  cancelEdit: $("acctCancelEdit"),
+  saveProfile: $("acctSaveProfile"),
+  // password
+  passwordCard: $("acctPasswordCard"),
+  passwordForm: $("acctPasswordForm"),
+  passwordError: $("acctPasswordError"),
+  passwordSuccess: $("acctPasswordSuccess"),
+  currentPassword: $("acctCurrentPassword"),
+  newPassword: $("acctNewPassword"),
+  confirmPassword: $("acctConfirmPassword"),
+  cancelPassword: $("acctCancelPassword"),
+  savePassword: $("acctSavePassword"),
+};
+
+let user = null;
+
+// ---------- Helpers ----------
+function initials(name, email) {
+  const src = String(name || email || "").trim();
+  if (!src) return "?";
+  const parts = src.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return src.slice(0, 2).toUpperCase();
+}
+
+// Shows a value, or a muted "Not provided" when it is empty.
+function setValue(el, value) {
+  const v = value == null ? "" : String(value).trim();
+  el.textContent = v || "Not provided";
+  el.classList.toggle("acct-empty", !v);
+}
+
+function formatDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+}
+
+function showMessage(el, text) {
+  el.textContent = text;
+  el.hidden = false;
+}
+
+function hideMessage(el) {
+  el.hidden = true;
+  el.textContent = "";
+}
+
+function setBusy(button, busy, busyText) {
+  if (busy) {
+    button.dataset.label = button.textContent;
+    button.textContent = busyText;
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.label || button.textContent;
+    button.disabled = false;
+  }
+}
+
+function markInvalid(input, invalid) {
+  if (invalid) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+function goToSignIn() {
+  window.location.replace("signin.html?next=account.html");
+}
+
+// ---------- Rendering ----------
+function render() {
+  const active = !!user.is_active;
+  const roleLabel = ROLE_LABELS[user.role] || "Member";
+
+  els.avatar.textContent = initials(user.name, user.email);
+  els.overviewName.textContent = user.name || user.email;
+  els.roleBadge.textContent = roleLabel;
+  els.statusBadge.textContent = active ? "Active" : "Inactive";
+  els.statusBadge.classList.toggle("acct-badge--inactive", !active);
+  els.overviewEmail.textContent = user.email || "";
+  els.overviewPhone.textContent = user.phone || "No phone number added";
+
+  setValue(els.name, user.name);
+  setValue(els.email, user.email);
+  setValue(els.phone, user.phone);
+
+  setValue(els.created, formatDate(user.created_at));
+  els.role.textContent = roleLabel;
+  els.status.textContent = active ? "Active" : "Inactive";
+  els.id.textContent = "#" + user.id;
+
+  const dashboard = dashboardForRole(user.role);
+  if (dashboard && dashboard !== "index.html") {
+    els.dashboardLink.href = dashboard;
+    els.dashboardLink.hidden = false;
+  } else {
+    els.dashboardLink.hidden = true;
+  }
+
+  // Keep the shared header avatar in step with the saved name.
+  const navAvatar = document.querySelector(".auth-avatar");
+  if (navAvatar) navAvatar.textContent = (user.name || user.email || "U").trim().charAt(0).toUpperCase();
+}
+
+// ---------- Loading ----------
+async function load() {
+  els.loading.hidden = false;
+  els.loadError.hidden = true;
+  els.content.hidden = true;
+  els.main.setAttribute("aria-busy", "true");
+  try {
+    user = await fetchVerifiedUser();
+  } catch (e) {
+    els.loading.hidden = true;
+    els.loadErrorText.textContent =
+      e instanceof TypeError
+        ? "We could not reach the Clean Calicut server. Please check your connection and try again."
+        : "We could not load your account. " + (e.message || "");
+    els.loadError.hidden = false;
+    els.main.setAttribute("aria-busy", "false");
+    return;
+  }
   if (!user) {
-    window.location.href = "signin.html?next=account.html";
+    goToSignIn();
+    return;
+  }
+  render();
+  els.loading.hidden = true;
+  els.content.hidden = false;
+  els.main.setAttribute("aria-busy", "false");
+}
+
+// ---------- Edit profile ----------
+function openEdit() {
+  hideMessage(els.profileError);
+  hideMessage(els.profileSuccess);
+  els.nameInput.value = user.name || "";
+  els.emailInput.value = user.email || "";
+  els.phoneInput.value = user.phone || "";
+  [els.nameInput, els.phoneInput].forEach((i) => markInvalid(i, false));
+  els.details.hidden = true;
+  els.profileForm.hidden = false;
+  els.editInline.hidden = true;
+  els.profileForm.closest(".acct-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  els.nameInput.focus({ preventScroll: true });
+}
+
+function closeEdit() {
+  els.profileForm.hidden = true;
+  els.details.hidden = false;
+  els.editInline.hidden = false;
+  hideMessage(els.profileError);
+}
+
+function validateProfile(data) {
+  const errors = [];
+  const bad = (input, msg) => {
+    markInvalid(input, true);
+    errors.push(msg);
+  };
+  [els.nameInput, els.phoneInput].forEach((i) => markInvalid(i, false));
+  if (data.name.length < 2 || data.name.length > 100) bad(els.nameInput, "Full name must be between 2 and 100 characters.");
+  if (data.phone && !/^\+?[0-9][0-9 -]{6,18}$/.test(data.phone)) bad(els.phoneInput, "Please enter a valid phone number (digits, spaces, + or -).");
+  return errors;
+}
+
+els.editBtn.addEventListener("click", openEdit);
+els.editInline.addEventListener("click", openEdit);
+els.cancelEdit.addEventListener("click", closeEdit);
+
+els.profileForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (els.saveProfile.disabled) return;
+  hideMessage(els.profileError);
+  hideMessage(els.profileSuccess);
+
+  const data = {
+    name: els.nameInput.value.trim(),
+    phone: els.phoneInput.value.trim(),
+  };
+  const errors = validateProfile(data);
+  if (errors.length) {
+    showMessage(els.profileError, errors.join(" "));
+    return;
+  }
+  // Send only the fields that changed.
+  const changes = {};
+  Object.keys(data).forEach((k) => {
+    if (data[k] !== String(user[k] || "")) changes[k] = data[k];
+  });
+  if (!Object.keys(changes).length) {
+    closeEdit();
+    showMessage(els.profileSuccess, "No changes to save.");
     return;
   }
 
-  // Load the profile from SQLite via the backend API
-  let profile = null;
+  setBusy(els.saveProfile, true, "Saving…");
   try {
-    profile = await api.getUser(user.id);
-  } catch (apiError) {
-    console.error("Backend profile load failed:", apiError.message);
+    const res = await api.updateUser(user.id, changes);
+    user = Object.assign({}, user, res.user);
+    session.setUser(user);
+    render();
+    closeEdit();
+    showMessage(els.profileSuccess, "Your profile has been updated.");
+  } catch (err) {
+    if (err.status === 401) return goToSignIn();
+    showMessage(els.profileError, err.message || "Could not save your profile. Please try again.");
+  } finally {
+    setBusy(els.saveProfile, false);
   }
+});
 
-  // Show user data safely with textContent (escapeHtml for extra safety)
-  nameEl.textContent = escapeHtml((profile && profile.name) || "");
-  emailEl.textContent = escapeHtml(user.email || "");
-  mobileEl.textContent = escapeHtml((profile && profile.phone) || "");
-
-  // Dynamic header name + avatar initial
-  const headerName = document.getElementById("accountHeaderName");
-  const avatar = document.getElementById("accountAvatar");
-  const displayName = ((profile && profile.name) || "").trim();
-  if (headerName) headerName.textContent = displayName || "Your account";
-  if (avatar) {
-    avatar.textContent = displayName ? displayName.charAt(0).toUpperCase() : "D";
+// ---------- Change password ----------
+function togglePassword(open) {
+  els.passwordCard.hidden = !open;
+  els.passwordBtn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    hideMessage(els.passwordError);
+    hideMessage(els.passwordSuccess);
+    els.passwordCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    els.currentPassword.focus({ preventScroll: true });
+  } else {
+    els.passwordForm.reset();
   }
-  // Keep the navbar avatar initial in sync when present
-  const navAvatar = document.querySelector(".auth-avatar");
-  if (navAvatar && displayName) {
-    navAvatar.textContent = displayName.charAt(0).toUpperCase();
-  }
-
-  // Show email verification status
-  const verifiedEl = document.getElementById("accountVerified");
-  const resendBtn = document.getElementById("resendVerifyBtn");
-  if (verifiedEl) {
-    verifiedEl.textContent = user.is_active ? "Verified" : "Not verified";
-  }
-  if (resendBtn) {
-    if (user.is_active) {
-      resendBtn.hidden = true;
-    } else {
-      resendBtn.hidden = false;
-      resendBtn.addEventListener("click", async function () {
-        hideError(pwError);
-        pwSuccess.hidden = true;
-        setButtonLoading(resendBtn, true);
-        try {
-          await api.verifyEmail({ token: "" });
-          // Re-send verification: call reset-password endpoint which sends email
-          await api.resetPassword({ email: user.email });
-          alert("A new verification email has been sent.");
-        } catch (error) {
-          console.error("Resend verification failed:", error);
-          alert(error.message || "Could not send verification email.");
-        } finally {
-          setButtonLoading(resendBtn, false);
-        }
-      });
-    }
-  }
-
-  // No Google sign-in anymore; tab visibility is handled by the page markup
-  if (googleCard) googleCard.hidden = true;
 }
 
-logoutBtn.addEventListener("click", function (event) {
-  event.preventDefault();
+els.passwordBtn.addEventListener("click", () => togglePassword(els.passwordCard.hidden));
+els.cancelPassword.addEventListener("click", () => togglePassword(false));
+
+els.passwordForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (els.savePassword.disabled) return;
+  hideMessage(els.passwordError);
+  hideMessage(els.passwordSuccess);
+
+  const current = els.currentPassword.value;
+  const next = els.newPassword.value;
+  const confirm = els.confirmPassword.value;
+  [els.currentPassword, els.newPassword, els.confirmPassword].forEach((i) => markInvalid(i, false));
+
+  if (!current || !next || !confirm) {
+    [els.currentPassword, els.newPassword, els.confirmPassword].forEach((i) => markInvalid(i, !i.value));
+    showMessage(els.passwordError, "Please fill in all three fields.");
+    return;
+  }
+  if (next.length < 8) {
+    markInvalid(els.newPassword, true);
+    showMessage(els.passwordError, "Your new password must be at least 8 characters.");
+    return;
+  }
+  if (next !== confirm) {
+    markInvalid(els.confirmPassword, true);
+    showMessage(els.passwordError, "The new passwords do not match.");
+    return;
+  }
+
+  setBusy(els.savePassword, true, "Updating…");
+  try {
+    // The server checks the current password before changing it.
+    const res = await api.updateUser(user.id, { current_password: current, password: next });
+    els.passwordForm.reset();
+    showMessage(
+      els.passwordSuccess,
+      "Your password has been changed." +
+        (res && res.otherSessionsEnded ? " Your other signed-in devices have been signed out." : "")
+    );
+  } catch (err) {
+    if (err.status === 401) return goToSignIn();
+    if (/current password/i.test(err.message || "")) markInvalid(els.currentPassword, true);
+    showMessage(els.passwordError, err.message || "Could not change your password. Please try again.");
+  } finally {
+    setBusy(els.savePassword, false);
+  }
+});
+
+// ---------- Logout ----------
+els.logoutBtn.addEventListener("click", () => {
+  els.logoutBtn.disabled = true;
   signOutApp();
 });
 
-form.addEventListener("submit", async function (event) {
-  event.preventDefault();
-  hideError(pwError);
-  pwSuccess.hidden = true;
+els.retry.addEventListener("click", load);
 
-  const user = session.getUser();
-  if (!user) return;
-
-  const current = document.getElementById("currentPassword").value;
-  const newPassword = document.getElementById("newPassword").value;
-  const confirm = document.getElementById("confirmNewPassword").value;
-
-  if (!current || !newPassword || !confirm) {
-    showError(pwError, "Please fill in all three fields.");
-    return;
-  }
-  if (newPassword.length < 8) {
-    showError(pwError, "New password must be at least 8 characters.");
-    return;
-  }
-  if (newPassword !== confirm) {
-    showError(pwError, "Passwords do not match.");
-    return;
-  }
-
-  setButtonLoading(pwBtn, true);
-  try {
-    // Verify current password by attempting login
-    try {
-      await api.login({ email: user.email, password: current });
-    } catch (loginError) {
-      showError(pwError, "Current password is incorrect.");
-      return;
-    }
-
-    // Update password via reset mechanism - we need the user to be logged in
-    // For now, update directly via the users endpoint (authenticated)
-    await api.updateUser(user.id, { password: newPassword });
-
-    form.reset();
-    pwSuccess.hidden = false;
-    pwSuccess.textContent = "Your password has been changed.";
-  } catch (error) {
-    showError(pwError, error.message || "Password change failed.");
-  } finally {
-    setButtonLoading(pwBtn, false);
-  }
-});
-
-// Initialize
-loadProfile();
+load();

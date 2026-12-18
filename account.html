@@ -3,137 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Account - Clean Calicut</title>
+  <title>My Account - Clean Calicut</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="account.css" />
 </head>
-<body>
+<body class="acct-body">
   <!-- TOP BAR (shared header component) -->
   <div id="header-placeholder"></div>
 
-  <main class="account-page">
-    <div class="account-card form-card">
-      <div class="account-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-light);">
-        <div class="account-id" style="display: flex; align-items: center; gap: var(--space-3);">
-          <span class="account-avatar" id="accountAvatar" aria-hidden="true" style="width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--color-primary-light); color: var(--color-primary); display: flex; align-items: center; justify-content: center; font-size: var(--font-size-xl); font-weight: var(--font-weight-bold);">D</span>
-          <div class="account-id-text">
-            <h2 id="accountHeaderName" style="margin: 0; font-size: var(--font-size-xl); color: var(--color-primary);">Your account</h2>
-            <span class="verified-pill" id="accountVerified" style="font-size: var(--font-size-xs); padding: 2px 8px; border-radius: var(--radius-full); background: var(--color-success-bg); color: var(--color-success); font-weight: var(--font-weight-bold);">–</span>
-          </div>
-        </div>
-        <button type="button" id="logoutBtn" class="account-logout btn btn-outline" style="padding: var(--space-2) var(--space-4);">Logout</button>
-      </div>
+  <main class="acct-page" id="acctMain" aria-busy="true">
+    <header class="acct-heading">
+      <p class="acct-eyebrow">Account</p>
+      <h1>My Account</h1>
+      <p class="acct-lead">View your profile, keep your contact details up to date and manage your sign-in.</p>
+    </header>
 
-      <div class="account-body">
-        <div class="account-tabs" role="tablist" aria-label="Account settings" style="display: flex; gap: var(--space-2); margin-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-light); padding-bottom: var(--space-2);">
-          <button
-            type="button"
-            class="account-tab is-active btn btn-outline"
-            data-target="profilePanel"
-            role="tab"
-            aria-selected="true"
-            style="padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary);"
-          >
-            Profile Details
-          </button>
-          <button
-            type="button"
-            class="account-tab btn btn-outline"
-            data-target="changePasswordCard"
-            role="tab"
-            aria-selected="false"
-            style="padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);"
-          >
-            Change Password
-          </button>
-        </div>
+    <!-- Shown while the account loads -->
+    <div class="acct-state" id="acctLoading" role="status">
+      <span class="acct-spinner" aria-hidden="true"></span>
+      <span>Loading your account…</span>
+    </div>
 
-        <section id="profilePanel" class="account-panel" role="tabpanel">
-          <div class="account-field" style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-light);">
-            <span class="account-label" style="display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); margin-bottom: var(--space-1);">Name</span>
-            <div class="account-value" id="accountName" style="font-size: var(--font-size-base); color: var(--color-text);">–</div>
-          </div>
-          <div class="account-field" style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-light);">
-            <span class="account-label" style="display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); margin-bottom: var(--space-1);">Email</span>
-            <div class="account-value" style="font-size: var(--font-size-base); color: var(--color-text);">
-              <span id="accountEmail">–</span>
+    <!-- Shown if the account cannot be loaded -->
+    <div class="acct-state acct-state--error" id="acctLoadError" role="alert" hidden>
+      <p id="acctLoadErrorText">We could not load your account.</p>
+      <button type="button" class="acct-btn acct-btn--primary" id="acctRetry">Try again</button>
+    </div>
+
+    <div class="acct-grid" id="acctContent" hidden>
+      <!-- LEFT COLUMN -->
+      <div class="acct-col acct-col--side">
+        <!-- B. Profile overview -->
+        <section class="acct-card acct-overview" aria-labelledby="acctOverviewName">
+          <div class="acct-overview-top">
+            <span class="acct-avatar" id="acctAvatar" aria-hidden="true"></span>
+            <div class="acct-overview-id">
+              <h2 id="acctOverviewName"></h2>
+              <div class="acct-badges">
+                <span class="acct-badge acct-badge--role" id="acctRoleBadge"></span>
+                <span class="acct-badge" id="acctStatusBadge"></span>
+              </div>
             </div>
           </div>
-          <div class="account-field" style="margin-bottom: var(--space-4);">
-            <span class="account-label" style="display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); margin-bottom: var(--space-1);">Mobile</span>
-            <div class="account-value" id="accountMobile" style="font-size: var(--font-size-base); color: var(--color-text);">–</div>
-          </div>
-          <button
-            type="button"
-            id="resendVerifyBtn"
-            class="btn btn-light account-resend"
-            hidden
-            style="margin-top: var(--space-4);"
-          >
-            Resend verification email
-          </button>
+          <ul class="acct-contact">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+              <span class="acct-sr">Email</span>
+              <span id="acctOverviewEmail"></span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span class="acct-sr">Phone</span>
+              <span id="acctOverviewPhone"></span>
+            </li>
+          </ul>
         </section>
 
-        <section
-          id="changePasswordCard"
-          class="account-panel"
-          role="tabpanel"
-          hidden
-        >
-          <form id="passwordForm" class="auth-form" style="gap: var(--space-3);">
-            <div id="pwError" class="error-msg" hidden></div>
-            <div id="pwSuccess" class="success-note" hidden></div>
-            <label>
-              Current password
-              <span class="password-input">
-                <input
-                  type="password"
-                  id="currentPassword"
-                  placeholder="Current password"
-                  required
-                />
-              </span>
-            </label>
-            <label>
-              New password
-              <span class="password-input">
-                <input
-                  type="password"
-                  id="newPassword"
-                  placeholder="At least 8 characters"
-                  required
-                  minlength="8"
-                />
-              </span>
-            </label>
-            <label>
-              Confirm new password
-              <span class="password-input">
-                <input
-                  type="password"
-                  id="confirmNewPassword"
-                  placeholder="Type it again"
-                  required
-                  minlength="8"
-                />
-              </span>
-            </label>
-            <button type="submit" id="pwBtn" class="btn btn-dark" style="width: 100%; padding: var(--space-3);">Change password</button>
+        <!-- D. Account actions -->
+        <section class="acct-card" aria-labelledby="acctActionsTitle">
+          <h2 class="acct-card-title" id="acctActionsTitle">Account Actions</h2>
+          <div class="acct-actions">
+            <button type="button" class="acct-action" id="acctEditBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>Edit Profile</span>
+            </button>
+            <button type="button" class="acct-action" id="acctPasswordBtn" aria-controls="acctPasswordCard" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Change Password</span>
+            </button>
+            <a class="acct-action" id="acctDashboardLink" href="#" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+              <span>Go to My Dashboard</span>
+            </a>
+            <button type="button" class="acct-action acct-action--danger" id="acctLogoutBtn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="acct-col acct-col--main">
+        <!-- C. Personal information -->
+        <section class="acct-card" aria-labelledby="acctInfoTitle">
+          <div class="acct-card-head">
+            <h2 class="acct-card-title" id="acctInfoTitle">Personal Information</h2>
+            <button type="button" class="acct-btn acct-btn--ghost" id="acctEditInline">Edit</button>
+          </div>
+          <p class="acct-msg acct-msg--success" id="acctProfileSuccess" role="status" hidden></p>
+
+          <dl class="acct-details" id="acctDetails">
+            <div><dt>Full name</dt><dd id="acctName"></dd></div>
+            <div><dt>Phone number</dt><dd id="acctPhone"></dd></div>
+            <div class="acct-details-wide"><dt>Email address</dt><dd id="acctEmail"></dd></div>
+          </dl>
+
+          <form class="acct-form" id="acctProfileForm" novalidate hidden>
+            <p class="acct-msg acct-msg--error" id="acctProfileError" role="alert" hidden></p>
+            <div class="acct-form-grid">
+              <label class="acct-field">
+                <span>Full name</span>
+                <input type="text" id="acctNameInput" name="name" autocomplete="name" required minlength="2" maxlength="100" />
+              </label>
+              <label class="acct-field">
+                <span>Phone number</span>
+                <input type="tel" id="acctPhoneInput" name="phone" autocomplete="tel" maxlength="20" inputmode="tel" />
+              </label>
+              <label class="acct-field acct-field--wide">
+                <span>Email address</span>
+                <input type="email" id="acctEmailInput" readonly aria-describedby="acctEmailHint" />
+                <small id="acctEmailHint">Your sign-in email cannot be changed here.</small>
+              </label>
+            </div>
+            <div class="acct-form-actions">
+              <button type="button" class="acct-btn acct-btn--ghost" id="acctCancelEdit">Cancel</button>
+              <button type="submit" class="acct-btn acct-btn--primary" id="acctSaveProfile">Save Changes</button>
+            </div>
           </form>
         </section>
 
-        <div id="googleNotice" class="account-panel" hidden>
-          <h2 style="margin: 0 0 var(--space-2); font-size: var(--font-size-xl); color: var(--color-primary);">Password managed by Google</h2>
-          <p style="color: var(--color-text-muted); margin: 0;">
-            You signed in with Google, so your password is managed by your
-            Google account. Change your password in your Google account
-            settings.
-          </p>
-        </div>
+        <!-- Change password (supported by PATCH /api/users/:id) -->
+        <section class="acct-card" id="acctPasswordCard" aria-labelledby="acctPasswordTitle" hidden>
+          <div class="acct-card-head">
+            <h2 class="acct-card-title" id="acctPasswordTitle">Change Password</h2>
+          </div>
+          <p class="acct-card-sub">For your security, enter your current password. Other devices will be signed out.</p>
+          <form class="acct-form" id="acctPasswordForm" novalidate>
+            <p class="acct-msg acct-msg--error" id="acctPasswordError" role="alert" hidden></p>
+            <p class="acct-msg acct-msg--success" id="acctPasswordSuccess" role="status" hidden></p>
+            <div class="acct-form-grid">
+              <label class="acct-field acct-field--wide">
+                <span>Current password</span>
+                <input type="password" id="acctCurrentPassword" autocomplete="current-password" required />
+              </label>
+              <label class="acct-field">
+                <span>New password</span>
+                <input type="password" id="acctNewPassword" autocomplete="new-password" required minlength="8" maxlength="128" aria-describedby="acctPwHint" />
+                <small id="acctPwHint">At least 8 characters.</small>
+              </label>
+              <label class="acct-field">
+                <span>Confirm new password</span>
+                <input type="password" id="acctConfirmPassword" autocomplete="new-password" required minlength="8" maxlength="128" />
+              </label>
+            </div>
+            <div class="acct-form-actions">
+              <button type="button" class="acct-btn acct-btn--ghost" id="acctCancelPassword">Cancel</button>
+              <button type="submit" class="acct-btn acct-btn--primary" id="acctSavePassword">Update Password</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- E. Account information -->
+        <section class="acct-card" aria-labelledby="acctMetaTitle">
+          <h2 class="acct-card-title" id="acctMetaTitle">Account Information</h2>
+          <dl class="acct-details acct-details--meta">
+            <div><dt>Member since</dt><dd id="acctCreated"></dd></div>
+            <div><dt>Account type</dt><dd id="acctRole"></dd></div>
+            <div><dt>Account status</dt><dd id="acctStatus"></dd></div>
+            <div><dt>Account ID</dt><dd id="acctId"></dd></div>
+          </dl>
+        </section>
       </div>
     </div>
   </main>
@@ -146,33 +182,5 @@
   <script type="module" src="auth.js"></script>
   <script type="module" src="components/header.js"></script>
   <script type="module" src="account.js"></script>
-  <script>
-    // Pill tab switching for the account card
-    (function () {
-      var tabs = document.querySelectorAll(".account-tab");
-      tabs.forEach(function (tab) {
-        tab.addEventListener("click", function () {
-          tabs.forEach(function (t) {
-            t.classList.remove("is-active");
-            t.setAttribute("aria-selected", "false");
-            t.style.background = "";
-            t.style.color = "";
-          });
-          tab.classList.add("is-active");
-          tab.setAttribute("aria-selected", "true");
-          tab.style.background = "var(--color-primary-light)";
-          tab.style.color = "var(--color-primary)";
-
-          document
-            .querySelectorAll(".account-panel")
-            .forEach(function (panel) {
-              panel.hidden = true;
-            });
-          var target = document.getElementById(tab.dataset.target);
-          if (target) target.hidden = false;
-        });
-      });
-    })();
-  </script>
 </body>
 </html>

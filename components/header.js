@@ -109,7 +109,7 @@ function setupRoleNavigation() {
   const role = String(user?.role || "").toLowerCase();
 
   const isAdmin = role === "admin";
-  const isWorker = role === "worker";
+  const isWorker = role === "collector"; // backend role name for workers
   const isSuperAdmin = role === "superadmin";
 
   // Admin navigation

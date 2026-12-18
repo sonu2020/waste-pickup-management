@@ -8,3 +8,4 @@ backend/data/
 backend/package-lock.json
 backend/serviceAccountKey.json
 .DS_Store
+backups/

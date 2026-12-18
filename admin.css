@@ -1,0 +1,560 @@
+/* admin.css — Admin Dashboard additions.
+   The layout, sidebar, header, cards, tables, badges, buttons, forms, modal
+   and toast come from the shared sa-* design system in style.css (the same
+   components as the Super Admin dashboard). This file only adds what the
+   Admin Dashboard needs on top, scoped to .admin-dashboard / ad-* classes. */
+
+.admin-dashboard {
+  background: var(--color-bg);
+}
+
+/* Shared global form rule gives submit buttons a top margin; dashboard
+   buttons sit in toolbars and forms that already space them. */
+.admin-dashboard button.sa-btn {
+  margin-top: 0;
+}
+
+/* ---------- Extra status badges ---------- */
+.ad-badge-progress { background: #e8eaff; color: #3949ab; }
+.ad-badge-unable { background: #fdecea; color: #b3261e; }
+.ad-badge-busy { background: #fff3d8; color: #956000; }
+.ad-badge-muted { background: var(--color-accent-light); color: var(--color-secondary); }
+
+/* ---------- Section head helpers ---------- */
+.ad-section-sub {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+.ad-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ad-result-meta {
+  margin: -12px 0 12px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Dashboard ---------- */
+/* Long unbroken customer text (emails, addresses) must never widen the
+   page: let the main column, grid tracks and cards shrink, and wrap text. */
+.admin-dashboard .sa-main,
+.admin-dashboard .sa-content,
+.admin-dashboard .sa-card {
+  min-width: 0;
+}
+.ad-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--card-gap);
+}
+.ad-two-col > * {
+  min-width: 0;
+}
+.ad-list {
+  display: flex;
+  flex-direction: column;
+}
+.ad-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.ad-list-item:last-child {
+  border-bottom: 0;
+}
+.ad-list-main {
+  min-width: 0;
+}
+.ad-list-title {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  font-size: 0.92rem;
+}
+.ad-list-sub {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.ad-list-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.ad-attention {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.ad-attention-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.ad-attention-item:hover,
+.ad-attention-item:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-active-bg);
+}
+.ad-attention-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+.ad-attention-label {
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+
+/* ---------- Tables ---------- */
+.ad-cell-main {
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+.ad-cell-sub {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+.ad-unassigned {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.ad-num {
+  font-variant-numeric: tabular-nums;
+}
+/* Keep IDs, badges and buttons on one line inside dashboard tables. */
+.admin-dashboard .sa-table td,
+.admin-dashboard .sa-table th {
+  word-break: normal;
+  overflow-wrap: normal;
+  vertical-align: middle;
+}
+.admin-dashboard .sa-table .sa-badge,
+.admin-dashboard .sa-table .sa-btn,
+.admin-dashboard .sa-table th,
+.ad-nowrap {
+  white-space: nowrap;
+}
+
+/* ---------- Modal content ---------- */
+.ad-modal {
+  max-width: 720px;
+}
+.ad-modal-title {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+  color: var(--color-primary-dark);
+}
+.ad-modal-sub {
+  margin: 0 0 16px;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+.ad-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0 0 18px;
+}
+.ad-detail-grid div {
+  min-width: 0;
+}
+.ad-detail-grid dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin: 0 0 3px;
+}
+.ad-detail-grid dd {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.ad-detail-wide {
+  grid-column: 1 / -1;
+}
+.ad-panel {
+  border-top: 1px solid var(--color-border);
+  padding-top: 16px;
+  margin-top: 4px;
+}
+.ad-panel h4 {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: var(--color-primary-dark);
+}
+.ad-inline-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.ad-inline-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 220px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+.ad-inline-form select,
+.ad-inline-form input,
+.ad-inline-form textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control, 10px);
+  font: inherit;
+  font-weight: 400;
+  font-size: 0.92rem;
+  min-height: 42px;
+}
+.ad-inline-form textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+.ad-note {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+.ad-error {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #fdecea;
+  color: #b3261e;
+  font-size: 0.86rem;
+}
+.ad-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ad-timeline li {
+  display: flex;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: var(--color-text);
+}
+.ad-timeline-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.ad-timeline time {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+.ad-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Schedule ---------- */
+.ad-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: var(--card-gap);
+}
+.ad-seg {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-white);
+  padding: 3px;
+}
+.ad-seg button {
+  border: 0;
+  background: transparent;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--color-secondary);
+  cursor: pointer;
+  margin: 0;
+}
+.ad-seg button[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+.ad-toolbar input,
+.ad-toolbar select {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control, 10px);
+  font: inherit;
+  font-size: 0.9rem;
+  height: 40px;
+  background: var(--color-white);
+}
+.ad-toolbar-label {
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  margin: 0 4px;
+}
+.ad-slot-group + .ad-slot-group {
+  margin-top: 18px;
+}
+.ad-slot-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin: 0 0 8px;
+}
+.ad-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.ad-day {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ad-day--today {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 3px 0 var(--color-success);
+}
+.ad-day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+.ad-day-head b {
+  color: var(--color-primary-dark);
+  font-size: 0.9rem;
+}
+.ad-chip {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 6px;
+  background: var(--color-bg);
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--color-text);
+  cursor: pointer;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ad-chip b {
+  display: block;
+  color: var(--color-primary-dark);
+  font-size: 0.8rem;
+}
+.ad-chip--unassigned {
+  border-left-color: var(--color-warning);
+}
+.ad-chip:hover,
+.ad-chip:focus-visible {
+  background: var(--color-active-bg);
+}
+.ad-day-empty {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+/* ---------- Reports ---------- */
+.ad-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ad-bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 150px) 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+}
+.ad-bar-label {
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-bar-track {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-accent-light);
+  overflow: hidden;
+}
+.ad-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-success);
+}
+.ad-bar-fill--alt {
+  background: var(--color-primary-light);
+}
+.ad-bar-value {
+  text-align: right;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+.ad-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-bottom: 10px;
+}
+.ad-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--color-primary-light);
+}
+.ad-legend span.ad-legend-done::before {
+  background: var(--color-success);
+}
+.ad-month {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.84rem;
+}
+.ad-month + .ad-month {
+  margin-top: 10px;
+}
+.ad-month-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ad-month-bars .ad-bar-track {
+  height: 8px;
+}
+.ad-month-label {
+  color: var(--color-muted);
+}
+.ad-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+.ad-rate .ad-bar-track {
+  flex: 1;
+  height: 6px;
+}
+
+/* ---------- Profile ---------- */
+.admin-dashboard .sa-profile-grid {
+  flex: 1;
+  min-width: 0;
+}
+.admin-dashboard .sa-profile-grid .sa-badge {
+  align-self: flex-start;
+}
+.admin-dashboard .sa-profile-avatar {
+  background: var(--color-primary);
+}
+.ad-form-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ad-form-msg {
+  font-size: 0.86rem;
+}
+.ad-form-msg--ok {
+  color: var(--color-success);
+}
+.ad-form-msg--err {
+  color: var(--color-danger);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .ad-week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1024px) {
+  .ad-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .ad-attention {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ad-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .admin-dashboard .sa-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .ad-attention,
+  .ad-week,
+  .ad-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .ad-bar-row {
+    grid-template-columns: minmax(70px, 110px) 1fr 36px;
+  }
+}

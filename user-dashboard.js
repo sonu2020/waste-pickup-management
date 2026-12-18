@@ -1,6 +1,7 @@
 // user-dashboard.js — User dashboard for Clean Calicut
 // Shows personal profile, pickup stats, and recent requests.
 import { api, session } from "./api.js";
+import { requireRole } from "./auth.js";
 
 const escapeHtml = window.escapeHtml;
 const formatDate = window.formatDate;
@@ -8,21 +9,16 @@ const statusBadge = window.statusBadge;
 
 // ---------- Init ----------
 async function init() {
-  // Protect page: must be logged in
-  if (!session.isLoggedIn()) {
-    window.location.href = "signin.html?next=user-dashboard.html";
+  // Protect page: role is verified with the backend. Super admins, admins
+  // and workers are sent to their own dashboards.
+  let user;
+  try {
+    user = await requireRole(["user"], "user-dashboard.html");
+  } catch (e) {
+    console.error("Could not verify session:", e.message);
     return;
   }
-  const user = session.getUser();
-  if (!user) {
-    window.location.href = "signin.html?next=user-dashboard.html";
-    return;
-  }
-  // Admins should use admin dashboard
-  if (user.role === "admin") {
-    window.location.href = "admin.html";
-    return;
-  }
+  if (!user) return;
 
   await loadData(user);
   showWelcome(user);

@@ -1,55 +1,22 @@
 // api.js — Small helper for talking to the Clean Calicut backend
 // Base URL can be overridden via window.CLEAN_CALICUT_API or localStorage key "apiBase".
+// Requests carry the token of the current page's role (see auth.js), or of
+// the role named in options.authRole — never a token shared by all roles.
+import { getSession, setSession, clearSession, getCurrentRole } from "./auth.js";
+
 const API_BASE =
   (typeof window !== "undefined" && window.CLEAN_CALICUT_API) ||
   (typeof localStorage !== "undefined" && localStorage.getItem("apiBase")) ||
   "http://localhost:3000";
 
-// Check if we're running on localhost for development bypass
-const isLocalhost = typeof window !== "undefined" &&
-  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-
-// Auto-create dev session for worker dashboard on localhost
-async function ensureDevSession() {
-  if (!isLocalhost) return;
-  try {
-    const token = localStorage.getItem("sessionToken");
-    const user = JSON.parse(localStorage.getItem("sessionUser") || "null");
-    if (token && user && user.role === "collector") return; // Already have valid session
-    
-    // Try to login with the test worker credentials
-    const res = await fetch(API_BASE + "/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "worker@test.com", password: "worker123" })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.token && data.user) {
-        localStorage.setItem("sessionToken", data.token);
-        localStorage.setItem("sessionUser", JSON.stringify(data.user));
-      }
-    }
-  } catch (e) {
-    console.warn("Dev session auto-login failed:", e.message);
-  }
-}
-
-// Run immediately on load
-if (typeof window !== "undefined") {
-  ensureDevSession();
-}
-
 async function request(path, options) {
-  options = options || {};
+  options = Object.assign({}, options || {});
+  const authRole = options.authRole || getCurrentRole();
+  delete options.authRole;
   const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
-  // Attach session token if a user is logged in
-  try {
-    const token = localStorage.getItem("sessionToken");
-    if (token) headers["Authorization"] = "Bearer " + token;
-  } catch (e) {
-    // localStorage not available; continue without token
-  }
+  // Attach the token of this page's role only
+  const stored = authRole ? getSession(authRole) : null;
+  if (stored && !headers["Authorization"]) headers["Authorization"] = "Bearer " + stored.token;
   const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
   let data = null;
   try { data = await res.json(); } catch (e) { data = null; }
@@ -120,25 +87,37 @@ export const api = {
   markNotificationRead: function (id) { return request("/api/notifications/" + encodeURIComponent(id) + "/read", { method: "PATCH", body: JSON.stringify({}) }); },
 };
 
-// Session helpers
+// Session helpers for the current page's role (kept for existing callers).
+// They only ever read or change that one role's session.
 export const session = {
+  role: function () {
+    return getCurrentRole();
+  },
   getToken: function () {
-    try { return localStorage.getItem("sessionToken"); } catch (e) { return null; }
-  },
-  setToken: function (token) {
-    try { localStorage.setItem("sessionToken", token); } catch (e) {}
-  },
-  clear: function () {
-    try { localStorage.removeItem("sessionToken"); } catch (e) {}
+    const role = getCurrentRole();
+    const stored = role ? getSession(role) : null;
+    return stored ? stored.token : null;
   },
   getUser: function () {
-    try { return JSON.parse(localStorage.getItem("sessionUser") || "null"); } catch (e) { return null; }
+    const role = getCurrentRole();
+    const stored = role ? getSession(role) : null;
+    return stored ? stored.user : null;
   },
+  // Updates the cached profile of the current role's session (same token).
   setUser: function (user) {
-    try { localStorage.setItem("sessionUser", JSON.stringify(user)); } catch (e) {}
+    const role = getCurrentRole();
+    const stored = role ? getSession(role) : null;
+    if (stored && user && (!user.role || user.role === role)) {
+      setSession(role, { token: stored.token, user: user });
+    }
+  },
+  clear: function () {
+    const role = getCurrentRole();
+    if (role) clearSession(role);
   },
   clearUser: function () {
-    try { localStorage.removeItem("sessionUser"); } catch (e) {}
+    const role = getCurrentRole();
+    if (role) clearSession(role);
   },
   isLoggedIn: function () {
     return !!session.getToken();

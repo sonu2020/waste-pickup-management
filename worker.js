@@ -2,7 +2,7 @@
 // Data comes from the backend worker API (/api/worker/*). Authentication is
 // verified against the backend session — localStorage is never trusted alone.
 import { api, session } from "./api.js";
-import { escapeHtml } from "./auth.js";
+import { escapeHtml, requireRole } from "./auth.js";
 
 // ---------- Constants ----------
 const SECTION_TITLES = {
@@ -18,6 +18,7 @@ const STATUS_LABELS = {
   pending: "Pending",
   approved: "Approved",
   scheduled: "Scheduled",
+  accepted: "Accepted",
   in_progress: "In Progress",
   en_route: "En Route",
   arrived: "Arrived",
@@ -33,6 +34,7 @@ const ACTIVE_STATUSES = [
   "pending",
   "approved",
   "scheduled",
+  "accepted",
   "in_progress",
   "en_route",
   "arrived",
@@ -45,6 +47,7 @@ const ALL_STATUSES = [
   "pending",
   "approved",
   "scheduled",
+  "accepted",
   "in_progress",
   "en_route",
   "arrived",
@@ -256,30 +259,27 @@ function firstName(full) {
   return String(full || "there").trim().split(/\s+/)[0] || "there";
 }
 
-// Valid forward transitions for the worker workflow. Terminal statuses
-// (completed, collected, cancelled, rejected, unable_to_collect) expose
-// no mutating actions.
-function transitionsFor(status) {
-  if (status === "pending" || status === "approved" || status === "scheduled") {
-    return [
-      { action: "start", label: "Start Pickup", icon: "play", style: "wd-btn-primary", target: "in_progress" },
-      { action: "unable", label: "Unable to Collect", icon: "alertCircle", style: "wd-btn-danger", target: "unable_to_collect" },
-    ];
-  }
-  if (status === "in_progress" || status === "en_route") {
-    return [
-      { action: "arrived", label: "Mark as Arrived", icon: "flag", style: "wd-btn-outline", target: "arrived" },
-      { action: "complete", label: "Complete Pickup", icon: "checkCircle", style: "wd-btn-primary", target: "completed" },
-      { action: "unable", label: "Unable to Collect", icon: "alertCircle", style: "wd-btn-danger", target: "unable_to_collect" },
-    ];
-  }
-  if (status === "arrived" || status === "collecting") {
-    return [
-      { action: "complete", label: "Complete Pickup", icon: "checkCircle", style: "wd-btn-primary", target: "completed" },
-      { action: "unable", label: "Unable to Collect", icon: "alertCircle", style: "wd-btn-danger", target: "unable_to_collect" },
-    ];
-  }
-  return [];
+// Buttons for each status a worker may move a pickup to. Which ones are shown
+// comes from the server (pickup.allowed_transitions, computed from the
+// backend's WORKER_TRANSITIONS rules), so the UI never offers a change the
+// server would reject. History records carry no transitions.
+const TRANSITION_BUTTONS = {
+  accepted: { action: "accept", label: "Accept Pickup", icon: "check", style: "wd-btn-primary" },
+  in_progress: { action: "start", label: "Start Collection", icon: "play", style: "wd-btn-primary" },
+  arrived: { action: "arrived", label: "Mark as Arrived", icon: "flag", style: "wd-btn-outline" },
+  completed: { action: "complete", label: "Mark as Completed", icon: "checkCircle", style: "wd-btn-primary" },
+  unable_to_collect: { action: "unable", label: "Unable to Collect", icon: "alertCircle", style: "wd-btn-danger" },
+};
+
+function transitionsFor(pickup) {
+  const allowed = (pickup && Array.isArray(pickup.allowed_transitions) && pickup.allowed_transitions) || [];
+  return allowed
+    .filter(function (target) {
+      return TRANSITION_BUTTONS[target];
+    })
+    .map(function (target) {
+      return Object.assign({ target: target }, TRANSITION_BUTTONS[target]);
+    });
 }
 
 // ---------- Data loading (real backend worker API) ----------
@@ -300,88 +300,65 @@ async function fetchAllPages(path) {
   return all;
 }
 
-function computeStatsFromPickups() {
-  const today = todayStr();
-  const count = function (fn) {
-    return state.pickups.filter(fn).length;
-  };
-  return {
-    totalAssigned: state.pickups.length,
-    todaysPickups: count(function (p) {
-      return pickupDate(p) === today;
-    }),
-    pending: count(function (p) {
-      return p.status === "pending";
-    }),
-    scheduled: count(function (p) {
-      return p.status === "scheduled";
-    }),
-    inProgress: count(function (p) {
-      return IN_PROGRESS_STATUSES.includes(p.status);
-    }),
-    completedToday: count(function (p) {
-      return isCompleted(p) && pickupDate(p) === today;
-    }),
-    unableToCollect: count(function (p) {
-      return p.status === "unable_to_collect";
-    }),
-    completedTotal: count(isCompleted),
-  };
+// Loads everything the six sections need. Concurrent calls share one
+// in-flight request so the API is never hit twice at the same time.
+let refreshInFlight = null;
+function refreshData() {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = loadAll().finally(function () {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
 }
 
-async function refreshData() {
-  state.loadError = "";
-  const jobs = [
-    api
-      .request("/api/worker/stats")
-      .then(function (s) {
-        state.stats = s;
-      })
-      .catch(function () {
-        state.stats = null;
-      }),
-    fetchAllPages("/api/worker/pickups")
-      .then(function (rows) {
-        state.pickups = rows;
-      })
-      .catch(function (e) {
-        state.loadError = e.message || "Could not load pickups.";
-      }),
-    fetchAllPages("/api/worker/history")
-      .then(function (rows) {
-        state.history = rows;
-      })
-      .catch(function () {
-        state.history = [];
-      }),
-    api
-      .request("/api/categories")
-      .then(function (cats) {
+async function loadAll() {
+  const errors = [];
+  let authLost = false;
+  function fail(what) {
+    return function (e) {
+      if (e && e.status === 401) authLost = true;
+      errors.push(what);
+    };
+  }
+  await Promise.all([
+    api.request("/api/worker/stats").then(function (s) {
+      state.stats = s;
+    }, fail("statistics")),
+    fetchAllPages("/api/worker/pickups").then(function (rows) {
+      state.pickups = rows;
+    }, fail("pickups")),
+    fetchAllPages("/api/worker/history").then(function (rows) {
+      state.history = rows;
+    }, fail("history")),
+    api.request("/api/categories").then(
+      function (cats) {
         state.categories = Array.isArray(cats) ? cats : [];
-      })
-      .catch(function () {
+      },
+      function () {
         state.categories = [];
-      }),
-  ];
-  await Promise.all(jobs);
+      }
+    ),
+  ]);
+  if (authLost) throw Object.assign(new Error("Session expired"), { status: 401 });
+  state.loadError = errors.length ? "Could not load your " + errors.join(", ") + "." : "";
 }
 
 // ---------- Auth ----------
 // The backend session is the source of truth: /api/worker/profile only
-// succeeds for a valid collector/admin session (or the backend's own
-// local-dev bypass). localStorage values are used for display only.
+// succeeds for a valid, active collector (or admin) session. A session token
+// from sign-in is required; localStorage role data is never used to decide access.
 async function loadProfileVerified() {
-  try {
-    return await api.request("/api/worker/profile");
-  } catch (e) {
-    if ((e.status === 401 || e.status === 403) && !session.getToken()) {
-      await new Promise(function (r) {
-        setTimeout(r, 700);
-      });
-      return await api.request("/api/worker/profile");
-    }
-    throw e;
+  if (!session.getToken()) {
+    throw Object.assign(new Error("Not signed in"), { status: 401 });
   }
+  return api.request("/api/worker/profile");
+}
+
+function handleAuthLost() {
+  session.clear();
+  session.clearUser();
+  closeModal();
+  renderAuthRequired("Your session has ended. Please sign in again with your worker account.");
 }
 
 function hydrateHeader() {
@@ -449,6 +426,7 @@ function navigate(section) {
 
 $$(".wd-nav-item[data-section]").forEach(function (item) {
   item.addEventListener("click", function () {
+    if (state.authState !== "ready") return;
     navigate(item.getAttribute("data-section"));
   });
 });
@@ -488,6 +466,7 @@ document.addEventListener("keydown", function (e) {
 });
 
 els.dropdownProfile.addEventListener("click", function () {
+  if (state.authState !== "ready") return;
   navigate("profile");
 });
 els.dropdownLogout.addEventListener("click", handleLogout);
@@ -522,26 +501,22 @@ function findPickup(id) {
   );
 }
 
-async function applyStatus(pickup, targetStatus, remarks, route) {
-  route = route || "worker";
-  if (route === "worker") {
-    return api.request("/api/worker/pickups/" + encodeURIComponent(pickup.id), {
-      method: "PATCH",
-      body: JSON.stringify({ status: targetStatus, remarks: remarks || "" }),
-    });
-  }
-  return api.updatePickupRequest(pickup.id, {
-    status: targetStatus,
-    remarks: remarks || "",
+function applyStatus(pickup, targetStatus, remarks) {
+  return api.request("/api/worker/pickups/" + encodeURIComponent(pickup.id), {
+    method: "PATCH",
+    body: JSON.stringify({ status: targetStatus, remarks: remarks || "" }),
   });
 }
+
+let actionBusy = false;
 
 function confirmStatusAction(pickup, transition) {
   const isUnable = transition.action === "unable";
   const verb = {
-    start: "Start this pickup?",
+    accept: "Accept this pickup?",
+    start: "Start collection?",
     arrived: "Mark as arrived?",
-    complete: "Complete this pickup?",
+    complete: "Mark this pickup as completed?",
     unable: "Mark as unable to collect?",
   }[transition.action] || "Update pickup?";
 
@@ -555,8 +530,10 @@ function confirmStatusAction(pickup, transition) {
       esc(pickupAddress(pickup)) +
       "</p>" +
       '<div class="wd-field"><label for="wdRemarks">' +
-      (isUnable ? "Reason (recorded in history)" : "Remarks (optional)") +
-      '</label><textarea class="wd-input" id="wdRemarks" rows="3" placeholder="' +
+      (isUnable ? "Reason (required, recorded in history)" : "Remarks (optional)") +
+      '</label><textarea class="wd-input" id="wdRemarks" rows="3" maxlength="500"' +
+      (isUnable ? " required" : "") +
+      ' placeholder="' +
       (isUnable
         ? "e.g. Customer not available at the premises"
         : "Any note for the record") +
@@ -572,10 +549,17 @@ function confirmStatusAction(pickup, transition) {
 
   $("#wdConfirmCancel").addEventListener("click", closeModal);
   $("#wdConfirmYes").addEventListener("click", async function () {
+    if (actionBusy) return;
     const btn = this;
+    const remarks = (($("#wdRemarks") || {}).value || "").trim();
+    if (isUnable && remarks.length < 3) {
+      toast("Please enter the reason the pickup could not be collected.", "error");
+      $("#wdRemarks").focus();
+      return;
+    }
+    actionBusy = true;
     btn.disabled = true;
     btn.textContent = "Updating…";
-    const remarks = ($("#wdRemarks") || {}).value || "";
     try {
       await applyStatus(pickup, transition.target, remarks);
       closeModal();
@@ -586,14 +570,37 @@ function confirmStatusAction(pickup, transition) {
             ? "Pickup marked as unable to collect."
             : "Pickup updated to “" + statusLabel(transition.target) + "”."
       );
-      await refreshData();
-      navigate(state.section);
+      await reloadAndRender();
     } catch (e) {
+      if (e.status === 401) {
+        handleAuthLost();
+        return;
+      }
       toast(e.message || "Could not update this pickup. Please try again.", "error");
+      if (e.status === 409 || e.status === 404) {
+        // The pickup changed on the server; show its current state.
+        closeModal();
+        await reloadAndRender();
+        return;
+      }
       btn.disabled = false;
-      btn.textContent = transition.label;
+      btn.textContent = isUnable ? "Mark Unable to Collect" : transition.label;
+    } finally {
+      actionBusy = false;
     }
   });
+}
+
+async function reloadAndRender() {
+  try {
+    await refreshData();
+  } catch (e) {
+    if (e.status === 401) {
+      handleAuthLost();
+      return;
+    }
+  }
+  navigate(state.section);
 }
 
 function viewDetails(pickup) {
@@ -616,6 +623,8 @@ function viewDetails(pickup) {
     ["Price", pickup.price != null && pickup.price !== "" ? "Rs. " + esc(pickup.price) : "—"],
     ["Status", badge(pickup.status)],
   ];
+  if (pickup.outcome_at) rows.push(["Outcome Recorded", fmtDateTime(pickup.outcome_at)]);
+  if (pickup.outcome_remarks) rows.push(["Outcome Remarks", esc(pickup.outcome_remarks)]);
   const defs = rows
     .map(function (r) {
       return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>";
@@ -633,7 +642,7 @@ function viewDetails(pickup) {
     '">' +
     icon("nav") +
     " Directions</a>" +
-    transitionsFor(pickup.status)
+    transitionsFor(pickup)
       .map(function (t) {
         return (
           '<button type="button" class="wd-btn wd-btn-sm ' +
@@ -658,9 +667,6 @@ function viewDetails(pickup) {
       actions +
       "</div>"
   );
-  // Note: per-pickup status history is not loaded here — the legacy
-  // /api/pickups/:id/status_history endpoint compares assigned_collector_id
-  // (collector id) against the user id, so it returns 403 for collectors.
 }
 
 // Shared click handling for pickup cards, rows, modals and map popups.
@@ -674,7 +680,7 @@ document.addEventListener("click", function (e) {
       viewDetails(pickup);
       return;
     }
-    const transition = transitionsFor(pickup.status).find(function (t) {
+    const transition = transitionsFor(pickup).find(function (t) {
       return t.action === action;
     });
     if (transition) confirmStatusAction(pickup, transition);
@@ -683,7 +689,7 @@ document.addEventListener("click", function (e) {
 
 // ---------- Shared pickup card ----------
 function pickupCard(p) {
-  const actions = transitionsFor(p.status)
+  const actions = transitionsFor(p)
     .map(function (t) {
       return (
         '<button type="button" class="wd-btn wd-btn-sm ' +
@@ -759,41 +765,33 @@ document.addEventListener("click", function (e) {
 
 // ---------- Section: Dashboard ----------
 function renderDashboard() {
-  const stats = state.stats || computeStatsFromPickups();
-  const completedTotal =
-    typeof stats.completedTotal === "number"
-      ? stats.completedTotal
-      : state.pickups.filter(isCompleted).length;
-  const pendingTotal = (stats.pending || 0) + (stats.scheduled || 0);
+  // All counts come from the backend aggregate (/api/worker/stats).
+  const stats = state.stats;
+  const val = function (key) {
+    return stats && typeof stats[key] === "number" ? stats[key] : "—";
+  };
 
   const kpis = [
-    {
-      label: "Total Assigned",
-      value: stats.totalAssigned != null ? stats.totalAssigned : state.pickups.length,
-      sub: "Pickups assigned to you",
-      icon: "box",
-    },
+    { label: "Total Assigned", value: val("totalAssigned"), sub: "Pickups assigned to you", icon: "box" },
     {
       label: "Pending",
-      value: pendingTotal,
-      sub:
-        (stats.pending || 0) + " awaiting start · " + (stats.scheduled || 0) + " scheduled",
+      value: val("pending"),
+      sub: stats ? "Awaiting your acceptance" : "Unavailable",
       icon: "clock",
     },
-    {
-      label: "In Progress",
-      value: stats.inProgress || 0,
-      sub: "Started & not yet completed",
-      icon: "truck",
-    },
+    { label: "Accepted", value: val("accepted"), sub: "Accepted, not yet started", icon: "check" },
+    { label: "In Progress", value: val("inProgress"), sub: "Collection under way", icon: "truck" },
     {
       label: "Completed",
-      value: completedTotal,
-      sub:
-        typeof stats.completedToday === "number"
-          ? stats.completedToday + " completed today"
-          : "Successfully collected",
+      value: val("completedTotal"),
+      sub: stats ? stats.completedToday + " completed today" : "Unavailable",
       icon: "checkCircle",
+    },
+    {
+      label: "Today's Pickups",
+      value: val("todaysPickups"),
+      sub: stats && stats.date ? "Scheduled for " + fmtDate(stats.date) : "Scheduled for today",
+      icon: "calendar",
     },
   ];
 
@@ -885,21 +883,31 @@ function paintPickupResults() {
   const pages = Math.max(1, Math.ceil(rows.length / PICKUPS_PER_PAGE));
   if (f.page > pages) f.page = pages;
   const slice = rows.slice((f.page - 1) * PICKUPS_PER_PAGE, f.page * PICKUPS_PER_PAGE);
+  // No assignments at all is different from filters hiding them.
+  const noneAssigned = state.pickups.length === 0;
 
   host.innerHTML =
     '<p class="wd-meta" style="margin:0 0 16px">' +
     (rows.length
       ? "Showing " + slice.length + " of " + rows.length + " pickup(s)"
-      : "No pickups match the current filters.") +
+      : noneAssigned
+        ? "No pickups are assigned to you yet."
+        : "No pickups match the current filters.") +
     "</p>" +
     (slice.length
       ? '<div class="wd-pickup-grid">' + slice.map(pickupCard).join("") + "</div>"
       : '<div class="wd-card">' +
-        emptyState(
-          "box",
-          "No pickups found",
-          "Try a different search or clear the filters to see all assigned pickups."
-        ) +
+        (noneAssigned
+          ? emptyState(
+              "box",
+              "No pickups assigned yet",
+              "Pickups assigned to you by the administrator will appear here."
+            )
+          : emptyState(
+              "box",
+              "No pickups found",
+              "Try a different search or clear the filters to see all assigned pickups."
+            )) +
         "</div>") +
     paginationHtml(f.page, pages, rows.length, "pickups");
 }
@@ -1002,8 +1010,8 @@ function popupHtml(p) {
 
 function statusPinColor(status) {
   if (IN_PROGRESS_STATUSES.includes(status)) return "#5b4399";
-  if (status === "pending" || status === "approved") return "#9a6500";
-  return "#2e7d32";
+  if (status === "accepted") return "#2e7d32";
+  return "#9a6500";
 }
 
 function initMap() {
@@ -1107,16 +1115,24 @@ function renderMap() {
     '<div class="wd-section-head"><div><h2 class="wd-section-title">Live Map</h2>' +
     '<p class="wd-section-sub">Your assigned pickups plotted on OpenStreetMap.</p></div></div>' +
     '<div class="wd-card wd-map-card">' +
-    (withoutCoords > 0
+    (plotted.length && withoutCoords > 0
       ? '<div class="wd-map-note">' + icon("alert") + "<span><strong>Location data unavailable for " +
         withoutCoords +
         " pickup(s).</strong> Those requests have no stored coordinates, so they cannot be plotted yet. Use the address list below to navigate.</span></div>"
       : "") +
-    '<div class="wd-map" id="wdMap" role="application" aria-label="Pickup map"></div>' +
-    '<div class="wd-map-foot">' +
-    '<span><span class="wd-legend-dot" style="background:#2e7d32"></span>Scheduled / pending</span>' +
+    (plotted.length
+      ? '<div class="wd-map" id="wdMap" role="application" aria-label="Pickup map"></div>'
+      : emptyState(
+          "pin",
+          active.length ? "No pickup locations available" : "No active pickups",
+          active.length
+            ? "None of your active pickups has stored map coordinates, so no markers can be shown. Use the addresses below to navigate."
+            : "You have no active pickups to show on the map."
+        )) +
+    (plotted.length ? '<div class="wd-map-foot">' : '<div class="wd-map-foot" hidden>') +
+    '<span><span class="wd-legend-dot" style="background:#9a6500"></span>Awaiting acceptance</span>' +
+    '<span><span class="wd-legend-dot" style="background:#2e7d32"></span>Accepted</span>' +
     '<span><span class="wd-legend-dot" style="background:#5b4399"></span>In progress</span>' +
-    '<span><span class="wd-legend-dot" style="background:#9a6500"></span>Awaiting start</span>' +
     (state.myLocation
       ? '<span><span class="wd-legend-dot" style="background:#1668b4"></span>You</span>'
       : '<span>Allow location access to see your own position.</span>') +
@@ -1146,8 +1162,13 @@ function renderMap() {
         "<h3>No active pickups</h3><p>There are no active pickups to show on the map.</p></div>") +
     "</div></section>";
 
-  initMap();
-  requestMyLocation();
+  if (plotted.length) {
+    initMap();
+    requestMyLocation();
+  } else if (state.map) {
+    state.map.remove();
+    state.map = null;
+  }
 }
 
 // ---------- Section: My Schedule ----------
@@ -1247,7 +1268,10 @@ function paintHistoryResults() {
             fmtDate(pickupDate(p)) +
             (p.slot ? " · " + esc(p.slot) : "") +
             " · " + esc(wasteOf(p) || "Pickup") +
+            (p.quantity ? " · " + esc(p.quantity) + " bag(s)" : "") +
             (pickupAddress(p) ? "<br>" + esc(pickupAddress(p)) : "") +
+            "<br>" + esc(statusLabel(p.status)) + " on " + fmtDateTime(p.outcome_at || p.updated_at) +
+            (p.outcome_remarks ? " — " + esc(p.outcome_remarks) : "") +
             "</div></div>" +
             '<div class="wd-row-side">' + badge(p.status) +
             '<button type="button" class="wd-btn wd-btn-outline wd-btn-sm" data-action="view" data-id="' +
@@ -1255,11 +1279,17 @@ function paintHistoryResults() {
           );
         })
         .join("")
-    : emptyState(
-        "history",
-        "No history found",
-        "Completed and unable-to-collect pickups will appear here. Try clearing the filters."
-      );
+    : state.history.length === 0
+      ? emptyState(
+          "history",
+          "No pickup history yet",
+          "Completed and unable-to-collect pickups will appear here."
+        )
+      : emptyState(
+          "history",
+          "No history found",
+          "Completed and unable-to-collect pickups will appear here. Try clearing the filters."
+        );
 
   host.innerHTML =
     '<div class="wd-card"><div class="wd-row-list">' + list + "</div></div>" +
@@ -1320,7 +1350,8 @@ function renderHistory() {
 
 // ---------- Section: My Profile ----------
 function availabilityBadge(value) {
-  const v = value || "available";
+  if (!value) return "—";
+  const v = value;
   return (
     '<span class="wd-availability wd-availability--' + esc(v) + '">' + esc(v) + "</span>"
   );
@@ -1331,7 +1362,7 @@ function renderProfile() {
   const u = session.getUser() || {};
   const name = p0.name || u.name || "Worker";
   const email = p0.email || u.email || "—";
-  const workerId = p0.id != null ? "#" + p0.id : "—";
+  const workerId = p0.id != null ? "#" + p0.id : "Not linked to a worker record";
   const active = p0.is_active == null ? null : p0.is_active;
 
   const details = [
@@ -1366,6 +1397,7 @@ function renderProfile() {
     .join("");
 
   const disabled = state.profileEditable ? "" : " disabled";
+  const availabilityKnown = !!p0.availability;
 
   els.content.innerHTML =
     '<div class="wd-section-head"><div><h2 class="wd-section-title">My Profile</h2>' +
@@ -1375,14 +1407,14 @@ function renderProfile() {
     '<span class="wd-avatar wd-avatar-lg">' + esc(initialsOf(name, email)) + "</span>" +
     "<div><h3 class=\"wd-profile-name\">" + esc(name) + "</h3>" +
     '<div class="wd-profile-role"><span>Field Worker</span>' +
-    availabilityBadge(p0.availability) +
+    (availabilityKnown ? availabilityBadge(p0.availability) : "") +
     "</div></div></div>" +
     '<dl class="wd-profile-grid">' + grid + "</dl>" +
     '<form class="wd-profile-form" id="wdProfileForm">' +
     '<h3 class="wd-h3" style="font-size:17px;margin-bottom:16px">Edit Profile</h3>' +
     (state.profileEditable
       ? ""
-      : '<p class="wd-meta" style="margin:0 0 16px">Editing is not available for this account.</p>') +
+      : '<p class="wd-meta" style="margin:0 0 16px">Editing is not available: this account is not linked to a worker record yet. Please contact the administrator.</p>') +
     '<div class="wd-form-grid">' +
     '<div class="wd-field"><label for="wdProfName">Full Name</label>' +
     '<input class="wd-input" id="wdProfName" name="name" required value="' + esc(name) + '"' + disabled + " /></div>" +
@@ -1430,6 +1462,10 @@ function renderProfile() {
         toast("Profile updated successfully.");
         renderProfile();
       } catch (err) {
+        if (err.status === 401) {
+          handleAuthLost();
+          return;
+        }
         if (err.status === 404) {
           state.profileEditable = false;
           toast("Profile editing is not available for this account.", "error");
@@ -1482,12 +1518,31 @@ async function init() {
   showLoading(els.content);
   setTitle("dashboard");
 
+  // Only worker (collector) accounts use this page; other signed-in roles are
+  // sent to their own dashboards, signed-out visitors to sign-in.
+  try {
+    if (!(await requireRole(["collector"], "worker.html"))) return;
+  } catch (e) {
+    renderLoadFailed();
+    return;
+  }
+
   let profile;
   try {
     profile = await loadProfileVerified();
   } catch (e) {
-    if (e.status === 401 || e.status === 403) {
+    if (e.status === 401) {
+      session.clear();
+      session.clearUser();
       renderAuthRequired();
+      return;
+    }
+    if (e.status === 403) {
+      renderAuthRequired(
+        e.message && e.message !== "Worker access required"
+          ? e.message
+          : "This account is not a worker account. Sign in with your Clean Calicut worker account to view assigned pickups."
+      );
       return;
     }
     console.error("Worker profile load failed:", e.message);
@@ -1496,9 +1551,17 @@ async function init() {
   }
 
   state.profile = profile;
+  state.profileEditable = profile.editable !== false;
   state.authState = "ready";
   hydrateHeader();
-  await refreshData();
+  try {
+    await refreshData();
+  } catch (e) {
+    if (e.status === 401) {
+      handleAuthLost();
+      return;
+    }
+  }
   navigate("dashboard");
 }
 

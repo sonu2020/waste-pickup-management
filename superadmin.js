@@ -1,6 +1,6 @@
 // superadmin.js — Clean Calicut Super Admin Dashboard
 import { api, session } from "./api.js";
-import { escapeHtml, setButtonLoading } from "./auth.js";
+import { escapeHtml, setButtonLoading, requireRole } from "./auth.js";
 
 const API = "/api/superadmin";
 
@@ -218,25 +218,22 @@ async function apiDel(path) {
 }
 
 // ---------- Auth / Role guard ----------
+// The role is verified with the backend (GET /api/auth/me); localStorage is
+// not trusted. Signed-out visitors go to sign-in, other roles to their own
+// dashboard. The backend still enforces superadmin on every API route.
 async function requireSuperAdmin() {
-  const tok = session.getToken();
-  const usr = session.getUser();
-
-  // Always allow access - backend handles authorization
-  // If no valid session, API calls will return auth errors shown in data sections
-  if (tok && usr && usr.role === "superadmin") {
-    state.token = tok;
-    state.user = usr;
-    if (els.userBadge)
-      els.userBadge.textContent =
-        usr && usr.name ? esc(usr.name) : "Super Admin";
-  } else {
-    // No valid superadmin session - use placeholder, API calls will show auth errors
-    state.token = null;
-    state.user = { role: "superadmin", name: "Super Admin" };
-    if (els.userBadge)
-      els.userBadge.textContent = "Super Admin (Not Signed In)";
+  let usr;
+  try {
+    usr = await requireRole(["superadmin"], "superadmin.html");
+  } catch (e) {
+    showErrorMsg(els.content, "Unable to connect to server");
+    return false;
   }
+  if (!usr) return false;
+  state.token = session.getToken();
+  state.user = usr;
+  if (els.userBadge)
+    els.userBadge.textContent = usr.name ? usr.name : "Super Admin";
   return true;
 }
 
@@ -727,6 +724,7 @@ async function renderWorkers() {
     let html = `
       <div class="sa-section-head">
         <h2>Worker Management</h2>
+        <button class="sa-btn sa-btn-dark" onclick="appOpenCreateWorker()">Add New Worker</button>
         <button class="sa-btn sa-btn-dark" onclick="appToggleWorkerFilter()">Filters</button>
       </div>
       <div class="sa-filter-bar" id="saWorkerFilterBar" style="display:none;">
@@ -777,6 +775,76 @@ async function renderWorkers() {
     showErrorMsg(els.content, e.message || "Failed to load workers.");
   }
 }
+
+async function appOpenCreateWorker() {
+  showLoading(els.modalBody);
+  els.modalOverlay.hidden = false;
+  let areas = [];
+  try {
+    areas = (await apiGet(API + "/areas")) || [];
+  } catch (e) {
+    areas = [];
+  }
+  const areaOpts = areas
+    .filter((a) => a.is_active)
+    .map((a) => '<option value="' + esc(a.name) + '">' + esc(a.name) + "</option>")
+    .join("");
+  els.modalBody.innerHTML = `
+    <h3 style="margin:0 0 12px 0;">Create New Worker</h3>
+    <form id="saCreateWorkerForm" novalidate>
+      <div class="sa-form-grid">
+        <label><span>Full Name</span><input type="text" name="name" required minlength="2" maxlength="100" autocomplete="off" /></label>
+        <label><span>Email Address</span><input type="email" name="email" required maxlength="254" autocomplete="off" /></label>
+        <label><span>Phone Number</span><input type="tel" name="phone" required pattern="\\+?[0-9][0-9 \\-]{6,18}" /></label>
+        <label><span>Assigned Area</span><select name="district"><option value="">Not assigned</option>${areaOpts}</select></label>
+        <label><span>Password</span><input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+        <label><span>Confirm Password</span><input type="password" name="confirm_password" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+      </div>
+      <p id="saCreateWorkerError" style="color:var(--color-danger);margin:0 0 12px 0;" hidden></p>
+      <button type="submit" class="sa-btn sa-btn-dark">Create Worker</button>
+    </form>
+  `;
+  const form = $("#saCreateWorkerForm");
+  const errEl = $("#saCreateWorkerError");
+  const showErr = (msg) => {
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    const data = Object.fromEntries(new FormData(form));
+    data.name = (data.name || "").trim();
+    data.email = (data.email || "").trim();
+    data.phone = (data.phone || "").trim();
+    if (!data.name || !data.email || !data.phone || !data.password || !data.confirm_password) {
+      showErr("Please fill in all required fields.");
+      return;
+    }
+    if (!form.checkValidity()) {
+      const bad = form.querySelector(":invalid");
+      showErr("Please check the " + (bad && bad.closest("label") ? bad.closest("label").textContent.trim() : "form") + " field.");
+      return;
+    }
+    if (data.password !== data.confirm_password) {
+      showErr("Passwords do not match.");
+      return;
+    }
+    const btn = form.querySelector("button[type=submit]");
+    setButtonLoading(btn, true);
+    try {
+      const res = await apiPost(API + "/workers", data);
+      toast((res && res.message ? res.message : "Worker account created") + ". They can now sign in.");
+      closeModal();
+      state.page.workers = 1;
+      renderWorkers();
+    } catch (err) {
+      setButtonLoading(btn, false);
+      showErr(String(err.message || "Could not create the worker.").replace(/^AUTH_REQUIRED: /, ""));
+    }
+  };
+}
+window.appOpenCreateWorker = appOpenCreateWorker;
 
 async function appViewWorker(id) {
   showLoading(els.modalBody);
@@ -874,7 +942,7 @@ window.appEditWorker = appEditWorker;
 
 async function appToggleWorker(id, isActive) {
   confirmAction(
-    isActive ? "Deactivate this worker?" : "Activate this worker?",
+    isActive ? "Activate this worker?" : "Deactivate this worker?",
     async () => {
       try {
         await apiPatch(API + "/workers/" + id, { is_active: isActive });

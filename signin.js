@@ -6,6 +6,11 @@ import {
   showError,
   hideError,
   signOutApp,
+  dashboardForRole,
+  ROLE_DASHBOARDS,
+  getSession,
+  setSession,
+  setTabRole,
 } from "./auth.js";
 
 const form = document.getElementById("signinForm");
@@ -17,13 +22,14 @@ const togglePw = document.querySelector(".toggle-pw");
 
 // Where to go after sign-in. Only same-site page names are allowed (never external URLs).
 const nextParam = new URLSearchParams(window.location.search).get("next");
-let homePage = "index.html";
+let homePage = "";
 if (
   nextParam &&
   /^[A-Za-z0-9_.-]+$/.test(nextParam) &&
   !nextParam.includes("://") &&
   !nextParam.startsWith("/") &&
   nextParam !== ".." &&
+  !/^signin(\.html)?$/.test(nextParam) &&
   !nextParam.startsWith("../")
 ) {
   homePage = nextParam;
@@ -43,7 +49,26 @@ togglePw.addEventListener("click", function () {
 });
 
 function goHome() {
-  window.location.href = homePage;
+  window.location.href = homePage || "index.html";
+}
+
+// Save a new sign-in for its role. If that role already had a session with
+// a different token, revoke the old token on the server so it does not stay
+// valid unseen.
+async function replaceRoleSession(role, token, user) {
+  const previous = getSession(role);
+  setSession(role, { token: token, user: user });
+  setTabRole(role);
+  if (previous && previous.token !== token) {
+    try {
+      await fetch(api.base + "/api/auth/logout", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + previous.token },
+      });
+    } catch (e) {
+      // Not fatal: the old token still expires on its own.
+    }
+  }
 }
 
 // Email + password sign in
@@ -61,24 +86,26 @@ form.addEventListener("submit", async function (event) {
   setButtonLoading(signinBtn, true);
   try {
     const result = await api.login({ email, password });
-    if (result.token) {
-      const { session } = await import("./api.js");
-      session.setToken(result.token);
-      session.setUser(result.user);
+    const signedInRole = result.user && result.user.role;
+    if (result.token && signedInRole) {
+      // Store under this account's own role only; other roles' sessions
+      // (e.g. in other tabs) are left as they are.
+      await replaceRoleSession(signedInRole, result.token, result.user);
     }
     if (result.requiresVerification) {
       window.location.href = "verify-email.html";
       return;
     }
-    // Redirect based on role
+    // Redirect by the role the backend returned from the database
+    // (superadmin, admin, collector, user). A ?next= page is honoured only
+    // when it is not some other role's dashboard.
     const role = result.user && result.user.role;
-    if (role === "superadmin") {
-      window.location.href = "superadmin.html";
-    } else if (role === "admin") {
-      window.location.href = "admin.html";
-    } else {
-      window.location.href = "user-dashboard.html";
-    }
+    const ownDashboard = dashboardForRole(role);
+    const dashboards = Object.values(ROLE_DASHBOARDS);
+    const nextIsOtherDashboard =
+      homePage && dashboards.includes(homePage) && homePage !== ownDashboard;
+    window.location.href =
+      homePage && !nextIsOtherDashboard ? homePage : ownDashboard;
   } catch (error) {
     console.error("Sign-in failed:", error);
     showError(errorEl, error.message || "Invalid email or password.");

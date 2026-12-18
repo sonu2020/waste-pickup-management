@@ -2,7 +2,7 @@
 // Handles two cases:
 //   1. The user clicked the verification link in their email (URL has ?token=...)
 //   2. The user is logged in but not yet verified (show resend button)
-import { api } from "./api.js";
+import { api, session } from "./api.js";
 import { setButtonLoading, showError, escapeHtml } from "./auth.js";
 
 const emailEl = document.getElementById("verifyEmail");
@@ -37,13 +37,13 @@ if (token) {
     });
 } else {
   // --- Case 2: logged-in user who has not verified yet ---
-  const userData = localStorage.getItem("sessionUser");
+  const userData = session.getUser();
   if (!userData) {
     showErrMsg("Please sign in first, then request a new verification email.");
     if (resendBtn) resendBtn.disabled = true;
     if (emailLine) emailLine.hidden = true;
   } else {
-    const user = JSON.parse(userData);
+    const user = userData;
     if (emailEl) emailEl.textContent = escapeHtml(user.email || "");
 
     if (user.is_active) {

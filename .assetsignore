@@ -10,3 +10,5 @@ bun.lock
 bookings.json
 .DS_Store
 *.md
+serve.json
+backups

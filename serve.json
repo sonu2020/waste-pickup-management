@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/", "destination": "/superadmin.html", "type": 302 }
+  ],
+  "cleanUrls": ["!/index.html"]
+}

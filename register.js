@@ -99,10 +99,10 @@ form.addEventListener("submit", async function (event) {
     }
 
     // Auto-login after registration
-    if (result.token) {
-      const { session } = await import("./api.js");
-      session.setToken(result.token);
-      session.setUser(result.user);
+    if (result.token && result.user && result.user.role) {
+      const { setSession, setTabRole } = await import("./auth.js");
+      setSession(result.user.role, { token: result.token, user: result.user });
+      setTabRole(result.user.role);
     }
 
     window.location.href = "index.html";
